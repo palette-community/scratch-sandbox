@@ -1,0 +1,214 @@
+{
+  "formatVersion": 1,
+  "lockSha256": "23db7e3dcc4c378c87556e244ed7567ee47a086a3b5372975ce09ebb34f5be6c",
+  "extensionId": "twmenu",
+  "sourceUrl": "https://example.com/tw-menu.js",
+  "info": {
+    "id": "twmenu",
+    "name": "TW Menu",
+    "menus": {
+      "color": {
+        "acceptReporters": true,
+        "items": [
+          {
+            "text": "red",
+            "value": "red"
+          },
+          {
+            "text": "green",
+            "value": "green"
+          }
+        ]
+      },
+      "dynamic": {
+        "items": "getDynamicItems"
+      }
+    },
+    "blocks": [
+      {
+        "opcode": "paint",
+        "blockType": "command",
+        "text": "paint [COLOR]",
+        "arguments": {
+          "COLOR": {
+            "type": "string",
+            "menu": "color",
+            "defaultValue": "red"
+          }
+        }
+      },
+      {
+        "opcode": "which",
+        "blockType": "reporter",
+        "text": "which [ITEM]",
+        "arguments": {
+          "ITEM": {
+            "type": "string",
+            "menu": "dynamic"
+          }
+        }
+      },
+      {
+        "opcode": "compare",
+        "blockType": "Boolean",
+        "text": "compare [A] to [B]",
+        "arguments": {
+          "A": {
+            "type": "string",
+            "defaultValue": "x"
+          },
+          "B": {
+            "type": "string",
+            "defaultValue": "y"
+          }
+        }
+      },
+      {
+        "opcode": "whenClicked",
+        "blockType": "hat",
+        "text": "when [TARGET] clicked",
+        "arguments": {
+          "TARGET": {
+            "type": "string",
+            "menu": "color",
+            "defaultValue": "green"
+          }
+        },
+        "isEdgeActivated": false,
+        "shouldRestartExistingThreads": true
+      },
+      {
+        "opcode": "branch",
+        "blockType": "conditional",
+        "text": "if [COND] then run",
+        "arguments": {
+          "COND": {
+            "type": "Boolean"
+          }
+        }
+      }
+    ]
+  },
+  "menus": {
+    "color": {
+      "acceptReporters": true,
+      "items": [
+        {
+          "text": "red",
+          "value": "red"
+        },
+        {
+          "text": "green",
+          "value": "green"
+        }
+      ]
+    },
+    "dynamic": {
+      "items": "getDynamicItems"
+    }
+  },
+  "translations": {},
+  "blocks": [
+    {
+      "opcode": "paint",
+      "blockType": "command",
+      "text": "paint %1",
+      "args": [
+        {
+          "name": "COLOR",
+          "type": "string",
+          "menu": "color",
+          "acceptReporters": true,
+          "defaultValue": "red"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "paint",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "which",
+      "blockType": "reporter",
+      "text": "which %1",
+      "args": [
+        {
+          "name": "ITEM",
+          "type": "string",
+          "menu": "dynamic",
+          "acceptReporters": false,
+          "defaultValue": null
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "which",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "compare",
+      "blockType": "boolean",
+      "text": "compare %1 to %2",
+      "args": [
+        {
+          "name": "A",
+          "type": "string",
+          "defaultValue": "x"
+        },
+        {
+          "name": "B",
+          "type": "string",
+          "defaultValue": "y"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "compare",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "whenClicked",
+      "blockType": "hat",
+      "text": "when %1 clicked",
+      "args": [
+        {
+          "name": "TARGET",
+          "type": "string",
+          "menu": "color",
+          "acceptReporters": true,
+          "defaultValue": "green"
+        }
+      ],
+      "isTerminal": true,
+      "prefix": "when",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "branch",
+      "blockType": "conditional",
+      "text": "if %1 then run",
+      "args": [
+        {
+          "name": "COND",
+          "type": "boolean",
+          "defaultValue": null
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "if",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    }
+  ]
+}

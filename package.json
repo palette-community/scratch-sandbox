@@ -1,0 +1,30 @@
+{
+  "name": "scratch-sandbox",
+  "version": "0.1.0",
+  "description": "从扩展 JS 源码提取积木元数据（blockInfo 快照），供 git-palette 渲染 .sb 文本",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "scratch-sandbox": "./src/cli.js"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "scratch",
+    "turbowarp",
+    "extension",
+    "scratchblocks",
+    "git-palette"
+  ],
+  "license": "MIT"
+}

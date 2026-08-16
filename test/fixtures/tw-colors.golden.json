@@ -1,0 +1,265 @@
+{
+  "formatVersion": 1,
+  "lockSha256": "2bcad4c042c34a1db14121198f1658dbb01449f5ca08a57de8cee757ea2b7a78",
+  "extensionId": "twfeatures",
+  "sourceUrl": "https://example.com/tw-colors.js",
+  "info": {
+    "id": "twfeatures",
+    "name": "TW Features",
+    "blocks": [
+      "---",
+      {
+        "blockType": "label",
+        "text": "Color pickers"
+      },
+      {
+        "opcode": "setFill",
+        "blockType": "command",
+        "text": "set fill to [COLOR]",
+        "arguments": {
+          "COLOR": {
+            "type": "color",
+            "defaultValue": "#4c97ff"
+          }
+        }
+      },
+      {
+        "opcode": "rotateBy",
+        "blockType": "command",
+        "text": "rotate by [ANGLE] degrees",
+        "arguments": {
+          "ANGLE": {
+            "type": "angle",
+            "defaultValue": 90
+          }
+        }
+      },
+      {
+        "opcode": "ledRow",
+        "blockType": "reporter",
+        "text": "led row [MATRIX]",
+        "arguments": {
+          "MATRIX": {
+            "type": "matrix",
+            "defaultValue": "000000000"
+          }
+        }
+      },
+      {
+        "opcode": "playTone",
+        "blockType": "command",
+        "text": "play note [NOTE]",
+        "arguments": {
+          "NOTE": {
+            "type": "note",
+            "defaultValue": 60
+          }
+        }
+      },
+      {
+        "opcode": "checkFlag",
+        "blockType": "reporter",
+        "text": "flag [B]",
+        "arguments": {
+          "B": {
+            "type": "Boolean",
+            "defaultValue": false
+          }
+        }
+      },
+      {
+        "opcode": "onSpriteMove",
+        "blockType": "hat",
+        "text": "when [SPRITE] moves",
+        "arguments": {
+          "SPRITE": {
+            "type": "string",
+            "defaultValue": "cat"
+          }
+        }
+      },
+      {
+        "opcode": "broadcastReceived",
+        "blockType": "event",
+        "text": "when message [MSG] received",
+        "arguments": {
+          "MSG": {
+            "type": "string",
+            "defaultValue": "go"
+          }
+        }
+      },
+      {
+        "opcode": "repeatTimes",
+        "blockType": "loop",
+        "text": "repeat [N] times",
+        "arguments": {
+          "N": {
+            "type": "number",
+            "defaultValue": 10
+          }
+        }
+      }
+    ]
+  },
+  "menus": {},
+  "translations": {},
+  "blocks": [
+    {
+      "opcode": null,
+      "blockType": "label",
+      "text": "Color pickers",
+      "args": [],
+      "isTerminal": false,
+      "prefix": null,
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "setFill",
+      "blockType": "command",
+      "text": "set fill to %1",
+      "args": [
+        {
+          "name": "COLOR",
+          "type": "color",
+          "defaultValue": "#4c97ff"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set fill to",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "rotateBy",
+      "blockType": "command",
+      "text": "rotate by %1 degrees",
+      "args": [
+        {
+          "name": "ANGLE",
+          "type": "angle",
+          "defaultValue": "90"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "rotate by",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "ledRow",
+      "blockType": "reporter",
+      "text": "led row %1",
+      "args": [
+        {
+          "name": "MATRIX",
+          "type": "matrix",
+          "defaultValue": "000000000"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "led row",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "playTone",
+      "blockType": "command",
+      "text": "play note %1",
+      "args": [
+        {
+          "name": "NOTE",
+          "type": "note",
+          "defaultValue": "60"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "play note",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "checkFlag",
+      "blockType": "reporter",
+      "text": "flag %1",
+      "args": [
+        {
+          "name": "B",
+          "type": "boolean",
+          "defaultValue": "false"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "flag",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "onSpriteMove",
+      "blockType": "hat",
+      "text": "when %1 moves",
+      "args": [
+        {
+          "name": "SPRITE",
+          "type": "string",
+          "defaultValue": "cat"
+        }
+      ],
+      "isTerminal": true,
+      "prefix": "when",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "broadcastReceived",
+      "blockType": "event",
+      "text": "when message %1 received",
+      "args": [
+        {
+          "name": "MSG",
+          "type": "string",
+          "defaultValue": "go"
+        }
+      ],
+      "isTerminal": true,
+      "prefix": "when message",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "repeatTimes",
+      "blockType": "loop",
+      "text": "repeat %1 times",
+      "args": [
+        {
+          "name": "N",
+          "type": "number",
+          "defaultValue": "10"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "repeat",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    }
+  ]
+}

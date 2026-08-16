@@ -1,0 +1,376 @@
+{
+  "formatVersion": 1,
+  "lockSha256": "97751b9175bd01e7891974966e2053f0b09b6a5e70591e25d38b1bfa8a2a4506",
+  "extensionId": "music",
+  "sourceUrl": "https://example.com/music-style.js",
+  "info": {
+    "id": "music",
+    "name": "Music",
+    "menuIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMTAgMTBoMjB2MjBoLTIweiIvPjwvc3ZnPg==",
+    "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+    "blocks": [
+      {
+        "opcode": "playDrumForBeats",
+        "blockType": "command",
+        "text": "play drum [DRUM] for [BEATS] beats",
+        "arguments": {
+          "DRUM": {
+            "type": "number",
+            "menu": "DRUM",
+            "defaultValue": 1
+          },
+          "BEATS": {
+            "type": "number",
+            "defaultValue": 0.25
+          }
+        }
+      },
+      {
+        "opcode": "midiPlayDrumForBeats",
+        "blockType": "command",
+        "text": "play drum [DRUM] for [BEATS] beats",
+        "arguments": {
+          "DRUM": {
+            "type": "number",
+            "menu": "DRUM",
+            "defaultValue": 1
+          },
+          "BEATS": {
+            "type": "number",
+            "defaultValue": 0.25
+          }
+        },
+        "hideFromPalette": true
+      },
+      {
+        "opcode": "restForBeats",
+        "blockType": "command",
+        "text": "rest for [BEATS] beats",
+        "arguments": {
+          "BEATS": {
+            "type": "number",
+            "defaultValue": 0.25
+          }
+        }
+      },
+      {
+        "opcode": "playNoteForBeats",
+        "blockType": "command",
+        "text": "play note [NOTE] for [BEATS] beats",
+        "arguments": {
+          "NOTE": {
+            "type": "note",
+            "defaultValue": 60
+          },
+          "BEATS": {
+            "type": "number",
+            "defaultValue": 0.25
+          }
+        }
+      },
+      {
+        "opcode": "setInstrument",
+        "blockType": "command",
+        "text": "set instrument to [INSTRUMENT]",
+        "arguments": {
+          "INSTRUMENT": {
+            "type": "number",
+            "menu": "INSTRUMENT",
+            "defaultValue": 1
+          }
+        }
+      },
+      {
+        "opcode": "midiSetInstrument",
+        "blockType": "command",
+        "text": "set instrument to [INSTRUMENT]",
+        "arguments": {
+          "INSTRUMENT": {
+            "type": "number",
+            "defaultValue": 1
+          }
+        },
+        "hideFromPalette": true
+      },
+      {
+        "opcode": "setTempo",
+        "blockType": "command",
+        "text": "set tempo to [TEMPO]",
+        "arguments": {
+          "TEMPO": {
+            "type": "number",
+            "defaultValue": 60
+          }
+        }
+      },
+      {
+        "opcode": "changeTempo",
+        "blockType": "command",
+        "text": "change tempo by [TEMPO]",
+        "arguments": {
+          "TEMPO": {
+            "type": "number",
+            "defaultValue": 20
+          }
+        }
+      },
+      {
+        "opcode": "getTempo",
+        "text": "tempo",
+        "blockType": "reporter"
+      }
+    ],
+    "menus": {
+      "DRUM": {
+        "acceptReporters": true,
+        "items": [
+          {
+            "text": "(1) Snare Drum",
+            "value": 1
+          },
+          {
+            "text": "(2) Bass Drum",
+            "value": 2
+          },
+          {
+            "text": "(3) Side Stick",
+            "value": 3
+          }
+        ]
+      },
+      "INSTRUMENT": {
+        "acceptReporters": true,
+        "items": [
+          {
+            "text": "(1) Piano",
+            "value": 1
+          },
+          {
+            "text": "(2) Electric Piano",
+            "value": 2
+          },
+          {
+            "text": "(3) Organ",
+            "value": 3
+          }
+        ]
+      }
+    }
+  },
+  "menus": {
+    "DRUM": {
+      "acceptReporters": true,
+      "items": [
+        {
+          "text": "(1) Snare Drum",
+          "value": 1
+        },
+        {
+          "text": "(2) Bass Drum",
+          "value": 2
+        },
+        {
+          "text": "(3) Side Stick",
+          "value": 3
+        }
+      ]
+    },
+    "INSTRUMENT": {
+      "acceptReporters": true,
+      "items": [
+        {
+          "text": "(1) Piano",
+          "value": 1
+        },
+        {
+          "text": "(2) Electric Piano",
+          "value": 2
+        },
+        {
+          "text": "(3) Organ",
+          "value": 3
+        }
+      ]
+    }
+  },
+  "translations": {},
+  "blocks": [
+    {
+      "opcode": "playDrumForBeats",
+      "blockType": "command",
+      "text": "play drum %1 for %2 beats",
+      "args": [
+        {
+          "name": "DRUM",
+          "type": "number",
+          "menu": "DRUM",
+          "acceptReporters": true,
+          "defaultValue": "1"
+        },
+        {
+          "name": "BEATS",
+          "type": "number",
+          "defaultValue": "0.25"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "play drum",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "midiPlayDrumForBeats",
+      "blockType": "command",
+      "text": "play drum %1 for %2 beats",
+      "args": [
+        {
+          "name": "DRUM",
+          "type": "number",
+          "menu": "DRUM",
+          "acceptReporters": true,
+          "defaultValue": "1"
+        },
+        {
+          "name": "BEATS",
+          "type": "number",
+          "defaultValue": "0.25"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "play drum",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": true
+    },
+    {
+      "opcode": "restForBeats",
+      "blockType": "command",
+      "text": "rest for %1 beats",
+      "args": [
+        {
+          "name": "BEATS",
+          "type": "number",
+          "defaultValue": "0.25"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "rest for",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "playNoteForBeats",
+      "blockType": "command",
+      "text": "play note %1 for %2 beats",
+      "args": [
+        {
+          "name": "NOTE",
+          "type": "note",
+          "defaultValue": "60"
+        },
+        {
+          "name": "BEATS",
+          "type": "number",
+          "defaultValue": "0.25"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "play note",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "setInstrument",
+      "blockType": "command",
+      "text": "set instrument to %1",
+      "args": [
+        {
+          "name": "INSTRUMENT",
+          "type": "number",
+          "menu": "INSTRUMENT",
+          "acceptReporters": true,
+          "defaultValue": "1"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set instrument to",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "midiSetInstrument",
+      "blockType": "command",
+      "text": "set instrument to %1",
+      "args": [
+        {
+          "name": "INSTRUMENT",
+          "type": "number",
+          "defaultValue": "1"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set instrument to",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": true
+    },
+    {
+      "opcode": "setTempo",
+      "blockType": "command",
+      "text": "set tempo to %1",
+      "args": [
+        {
+          "name": "TEMPO",
+          "type": "number",
+          "defaultValue": "60"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set tempo to",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "changeTempo",
+      "blockType": "command",
+      "text": "change tempo by %1",
+      "args": [
+        {
+          "name": "TEMPO",
+          "type": "number",
+          "defaultValue": "20"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "change tempo by",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "getTempo",
+      "blockType": "reporter",
+      "text": "tempo",
+      "args": [],
+      "isTerminal": false,
+      "prefix": "tempo",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
+      "disableMonitor": false,
+      "hidden": false
+    }
+  ]
+}

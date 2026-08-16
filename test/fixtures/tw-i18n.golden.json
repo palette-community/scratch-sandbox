@@ -1,0 +1,211 @@
+{
+  "formatVersion": 1,
+  "lockSha256": "ac33ef722c5f2dea5cdabce900a4eeb8b6cd52b34e3dc72ba0852fe8badd7cfe",
+  "extensionId": "twi18n",
+  "sourceUrl": "https://example.com/tw-i18n.js",
+  "info": {
+    "id": "twi18n",
+    "name": {
+      "id": "twi.name",
+      "default": "I18n Extension"
+    },
+    "blocks": [
+      {
+        "opcode": "hello",
+        "blockType": "command",
+        "text": {
+          "id": "twi.hello",
+          "default": "hello"
+        }
+      },
+      {
+        "opcode": "whenFlag",
+        "blockType": "hat",
+        "text": {
+          "id": "twi.whenFlag",
+          "default": "when flag clicked"
+        }
+      },
+      {
+        "opcode": "plain",
+        "blockType": "command",
+        "text": "plain text"
+      },
+      {
+        "opcode": "move",
+        "blockType": "command",
+        "text": {
+          "id": "twi.move",
+          "default": "move [STEPS] steps"
+        },
+        "arguments": {
+          "STEPS": {
+            "type": "number",
+            "defaultValue": 10
+          }
+        }
+      },
+      {
+        "opcode": "pointTowards",
+        "blockType": "command",
+        "text": {
+          "id": "twi.towards",
+          "default": "point towards [TARGET]"
+        },
+        "arguments": {
+          "TARGET": {
+            "type": "string",
+            "menu": "target",
+            "defaultValue": "mouse"
+          }
+        }
+      }
+    ],
+    "menus": {
+      "target": {
+        "items": [
+          {
+            "text": {
+              "id": "twi.face",
+              "default": "mouse"
+            },
+            "value": "mouse"
+          }
+        ]
+      }
+    }
+  },
+  "menus": {
+    "target": {
+      "items": [
+        {
+          "text": {
+            "id": "twi.face",
+            "default": "mouse"
+          },
+          "value": "mouse",
+          "textI18n": {
+            "en": "mouse",
+            "zh-cn": "面向",
+            "zh-tw": "mouse"
+          }
+        }
+      ]
+    }
+  },
+  "translations": {
+    "zh-cn": {
+      "twi.name": "国际化扩展",
+      "twi.hello": "你好",
+      "twi.whenFlag": "当旗帜被点击",
+      "twi.move": "移动 [STEPS] 步",
+      "twi.face": "面向"
+    },
+    "zh-tw": {
+      "twi.name": "國際化擴充",
+      "twi.hello": "哈囉",
+      "twi.move": "移動 [STEPS] 步"
+    }
+  },
+  "blocks": [
+    {
+      "opcode": "hello",
+      "blockType": "command",
+      "text": "hello",
+      "args": [],
+      "isTerminal": false,
+      "prefix": "hello",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false,
+      "textI18n": {
+        "en": "hello",
+        "zh-cn": "你好",
+        "zh-tw": "哈囉"
+      }
+    },
+    {
+      "opcode": "whenFlag",
+      "blockType": "hat",
+      "text": "when flag clicked",
+      "args": [],
+      "isTerminal": true,
+      "prefix": "when flag clicked",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false,
+      "textI18n": {
+        "en": "when flag clicked",
+        "zh-cn": "当旗帜被点击",
+        "zh-tw": "when flag clicked"
+      }
+    },
+    {
+      "opcode": "plain",
+      "blockType": "command",
+      "text": "plain text",
+      "args": [],
+      "isTerminal": false,
+      "prefix": "plain text",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false,
+      "textI18n": {
+        "en": "plain text",
+        "zh-cn": "plain text",
+        "zh-tw": "plain text"
+      }
+    },
+    {
+      "opcode": "move",
+      "blockType": "command",
+      "text": "move %1 steps",
+      "args": [
+        {
+          "name": "STEPS",
+          "type": "number",
+          "defaultValue": "10"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "move",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false,
+      "textI18n": {
+        "en": "move %1 steps",
+        "zh-cn": "移动 %1 步",
+        "zh-tw": "移動 %1 步"
+      }
+    },
+    {
+      "opcode": "pointTowards",
+      "blockType": "command",
+      "text": "point towards %1",
+      "args": [
+        {
+          "name": "TARGET",
+          "type": "string",
+          "menu": "target",
+          "acceptReporters": false,
+          "defaultValue": "mouse"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "point towards",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false,
+      "textI18n": {
+        "en": "point towards %1",
+        "zh-cn": "point towards %1",
+        "zh-tw": "point towards %1"
+      }
+    }
+  ]
+}

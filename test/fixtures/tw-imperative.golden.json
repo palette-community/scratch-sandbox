@@ -1,0 +1,79 @@
+{
+  "formatVersion": 1,
+  "lockSha256": "39b8e7fea152a1218cc80b210306df41534eed35d4dd27c3d703fff3b71e92f2",
+  "extensionId": "imperative",
+  "sourceUrl": "https://example.com/tw-imperative.js",
+  "info": {
+    "id": "imperative",
+    "name": "Imperative",
+    "blocks": [
+      {
+        "opcode": "poll",
+        "blockType": "reporter",
+        "text": "poll [KEY]",
+        "arguments": {
+          "KEY": {
+            "type": "string",
+            "defaultValue": "a"
+          }
+        },
+        "disableMonitor": true
+      },
+      {
+        "opcode": "stream",
+        "blockType": "hat",
+        "text": "when stream [URL] starts",
+        "arguments": {
+          "URL": {
+            "type": "string",
+            "defaultValue": "wss://example.com"
+          }
+        }
+      }
+    ],
+    "translations": {},
+    "targetTypes": [
+      "sprite"
+    ]
+  },
+  "menus": {},
+  "translations": {},
+  "blocks": [
+    {
+      "opcode": "poll",
+      "blockType": "reporter",
+      "text": "poll %1",
+      "args": [
+        {
+          "name": "KEY",
+          "type": "string",
+          "defaultValue": "a"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "poll",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": true,
+      "hidden": false
+    },
+    {
+      "opcode": "stream",
+      "blockType": "hat",
+      "text": "when stream %1 starts",
+      "args": [
+        {
+          "name": "URL",
+          "type": "string",
+          "defaultValue": "wss://example.com"
+        }
+      ],
+      "isTerminal": true,
+      "prefix": "when stream",
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    }
+  ]
+}

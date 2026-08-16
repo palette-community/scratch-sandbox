@@ -1,0 +1,370 @@
+{
+  "formatVersion": 1,
+  "lockSha256": "4bbeba1e0ed11b97644d8be1b5da5a484721054b6856630421cc21c3bdc86234",
+  "extensionId": "pen",
+  "sourceUrl": "https://example.com/pen-style.js",
+  "info": {
+    "id": "pen",
+    "name": "Pen",
+    "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+    "blocks": [
+      {
+        "blockType": "label",
+        "text": "Stage selected: less pen blocks",
+        "filter": [
+          "stage"
+        ]
+      },
+      {
+        "opcode": "clear",
+        "blockType": "command",
+        "text": "erase all"
+      },
+      {
+        "opcode": "stamp",
+        "blockType": "command",
+        "text": "stamp",
+        "filter": [
+          "sprite"
+        ]
+      },
+      {
+        "opcode": "penDown",
+        "blockType": "command",
+        "text": "pen down",
+        "filter": [
+          "sprite"
+        ]
+      },
+      {
+        "opcode": "penUp",
+        "blockType": "command",
+        "text": "pen up",
+        "filter": [
+          "sprite"
+        ]
+      },
+      {
+        "opcode": "setPenColorToColor",
+        "blockType": "command",
+        "text": "set pen color to [COLOR]",
+        "arguments": {
+          "COLOR": {
+            "type": "color"
+          }
+        },
+        "filter": [
+          "sprite"
+        ]
+      },
+      {
+        "opcode": "changePenColorParamBy",
+        "blockType": "command",
+        "text": "change pen [COLOR_PARAM] by [VALUE]",
+        "arguments": {
+          "COLOR_PARAM": {
+            "type": "string",
+            "menu": "colorParam",
+            "defaultValue": "color"
+          },
+          "VALUE": {
+            "type": "number",
+            "defaultValue": 10
+          }
+        },
+        "filter": [
+          "sprite"
+        ]
+      },
+      {
+        "opcode": "setPenColorParamTo",
+        "blockType": "command",
+        "text": "set pen [COLOR_PARAM] to [VALUE]",
+        "arguments": {
+          "COLOR_PARAM": {
+            "type": "string",
+            "menu": "colorParam",
+            "defaultValue": "color"
+          },
+          "VALUE": {
+            "type": "number",
+            "defaultValue": 50
+          }
+        },
+        "filter": [
+          "sprite"
+        ]
+      },
+      {
+        "opcode": "setPenSizeTo",
+        "blockType": "command",
+        "text": "set pen size to [SIZE]",
+        "arguments": {
+          "SIZE": {
+            "type": "number",
+            "defaultValue": 1
+          }
+        },
+        "filter": [
+          "sprite"
+        ]
+      },
+      {
+        "opcode": "setPenShadeToNumber",
+        "blockType": "command",
+        "text": "set pen shade to [SHADE]",
+        "arguments": {
+          "SHADE": {
+            "type": "number",
+            "defaultValue": 1
+          }
+        },
+        "hideFromPalette": true
+      },
+      "---",
+      {
+        "opcode": "changePenShadeBy",
+        "blockType": "command",
+        "text": "change pen shade by [SHADE]",
+        "arguments": {
+          "SHADE": {
+            "type": "number",
+            "defaultValue": 1
+          }
+        },
+        "hideFromPalette": true
+      }
+    ],
+    "menus": {
+      "colorParam": {
+        "acceptReporters": true,
+        "items": [
+          {
+            "text": "color",
+            "value": "color"
+          },
+          {
+            "text": "saturation",
+            "value": "saturation"
+          },
+          {
+            "text": "brightness",
+            "value": "brightness"
+          },
+          {
+            "text": "transparency",
+            "value": "transparency"
+          }
+        ]
+      }
+    }
+  },
+  "menus": {
+    "colorParam": {
+      "acceptReporters": true,
+      "items": [
+        {
+          "text": "color",
+          "value": "color"
+        },
+        {
+          "text": "saturation",
+          "value": "saturation"
+        },
+        {
+          "text": "brightness",
+          "value": "brightness"
+        },
+        {
+          "text": "transparency",
+          "value": "transparency"
+        }
+      ]
+    }
+  },
+  "translations": {},
+  "blocks": [
+    {
+      "opcode": null,
+      "blockType": "label",
+      "text": "Stage selected: less pen blocks",
+      "args": [],
+      "isTerminal": false,
+      "prefix": null,
+      "mutation": null,
+      "blockIconURI": null,
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "clear",
+      "blockType": "command",
+      "text": "erase all",
+      "args": [],
+      "isTerminal": false,
+      "prefix": "erase all",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "stamp",
+      "blockType": "command",
+      "text": "stamp",
+      "args": [],
+      "isTerminal": false,
+      "prefix": "stamp",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "penDown",
+      "blockType": "command",
+      "text": "pen down",
+      "args": [],
+      "isTerminal": false,
+      "prefix": "pen down",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "penUp",
+      "blockType": "command",
+      "text": "pen up",
+      "args": [],
+      "isTerminal": false,
+      "prefix": "pen up",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "setPenColorToColor",
+      "blockType": "command",
+      "text": "set pen color to %1",
+      "args": [
+        {
+          "name": "COLOR",
+          "type": "color",
+          "defaultValue": null
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set pen color to",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "changePenColorParamBy",
+      "blockType": "command",
+      "text": "change pen %1 by %2",
+      "args": [
+        {
+          "name": "COLOR_PARAM",
+          "type": "string",
+          "menu": "colorParam",
+          "acceptReporters": true,
+          "defaultValue": "color"
+        },
+        {
+          "name": "VALUE",
+          "type": "number",
+          "defaultValue": "10"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "change pen",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "setPenColorParamTo",
+      "blockType": "command",
+      "text": "set pen %1 to %2",
+      "args": [
+        {
+          "name": "COLOR_PARAM",
+          "type": "string",
+          "menu": "colorParam",
+          "acceptReporters": true,
+          "defaultValue": "color"
+        },
+        {
+          "name": "VALUE",
+          "type": "number",
+          "defaultValue": "50"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set pen",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "setPenSizeTo",
+      "blockType": "command",
+      "text": "set pen size to %1",
+      "args": [
+        {
+          "name": "SIZE",
+          "type": "number",
+          "defaultValue": "1"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set pen size to",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": false
+    },
+    {
+      "opcode": "setPenShadeToNumber",
+      "blockType": "command",
+      "text": "set pen shade to %1",
+      "args": [
+        {
+          "name": "SHADE",
+          "type": "number",
+          "defaultValue": "1"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "set pen shade to",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": true
+    },
+    {
+      "opcode": "changePenShadeBy",
+      "blockType": "command",
+      "text": "change pen shade by %1",
+      "args": [
+        {
+          "name": "SHADE",
+          "type": "number",
+          "defaultValue": "1"
+        }
+      ],
+      "isTerminal": false,
+      "prefix": "change pen shade by",
+      "mutation": null,
+      "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
+      "disableMonitor": false,
+      "hidden": true
+    }
+  ]
+}
