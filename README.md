@@ -1,8 +1,10 @@
 # scratch-sandbox
 
 在沙箱中执行 Scratch/TurboWarp 扩展 JS 源码，提取积木元数据（blockInfo 快照），
-供 git-palette 将扩展高度的 `.sb` 文本渲染准确。零运行时依赖（仅使用 node:vm 等内建模块），
-Node >= 18，纯 ESM。
+服务于 [scratch-toolchain](https://github.com/palette-community/scratch-toolchain) 的扩展高度
+`.sb` 文本渲染。零运行时依赖（仅使用 node:vm 等内建模块），Node >= 18，纯 ESM。
+
+**[English](README.en.md)** | 中文
 
 ## 目录
 

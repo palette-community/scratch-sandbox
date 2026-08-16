@@ -1,0 +1,305 @@
+# scratch-sandbox
+
+Execute Scratch/TurboWarp extension JS source code in a sandbox, extracting block metadata
+(blockInfo snapshots) for [scratch-toolchain](https://github.com/palette-community/scratch-toolchain)'s
+extension-height `.sb` text rendering. Zero runtime dependencies (uses only node:vm and other
+built-in modules), Node >= 18, pure ESM.
+
+English | **[中文](README.md)**
+
+## Table of Contents
+
+- [Installation & Usage](#installation--usage)
+- [Snapshot Schema](#snapshot-schema-formatversion-1)
+- [Localization](#localization-texti18n--translations)
+- [Alignment with TurboWarp scratch-vm](#alignment-with-turbowarp-scratch-vm)
+- [requireScript Semantics](#requirescript-semantics)
+- [Unsandboxed Mode](#unsandboxed-mode)
+- [Security Statement](#security-statement)
+- [Batch Parse Results](#batch-parse-results)
+- [Obfuscation Comparison Tests](#obfuscation-comparison-tests)
+- [License](#license)
+- [Development](#development)
+
+---
+
+## Installation & Usage
+
+```sh
+npm install scratch-sandbox
+```
+
+```js
+import {parseExtension} from 'scratch-sandbox';
+
+const result = await parseExtension(sourceString, {
+    url: 'https://example.com/my-extension.js', // source URL (for requireScript resolution & snapshot)
+    cacheDir: null,     // root for resolving relative requireScript paths (optional)
+    fetch: null,        // custom fetch (optional; absolute URLs fail with "network disabled" without it)
+    timeoutMs: 5000,    // total timeout (source execution → getInfo completion)
+    allowDocument: false, // inject a minimal document stub (rarely needed)
+    unsandboxed: false  // simulate TW unsandboxed flag + realm-local stubs (see below)
+});
+```
+
+### ParseResult
+
+| Field | Description |
+| --- | --- |
+| `ok` | Whether parsing succeeded (false → see `errors`) |
+| `extensionId` | Extension id (VM rule: `^[a-z0-9]+$`, case-insensitive) |
+| `sha256` | Source SHA-256 (hex) |
+| `scratchVmVersion` | Aligned VM version identifier (default `'turbowarp'`) |
+| `info` | Raw `getInfo()` return value (descriptor original) |
+| `descriptor` | [Snapshot object](#snapshot-schema-formatversion-1) (contains `formatVersion`, `lockSha256`, `blocks`, etc.) |
+| `blockInfo` | The `blocks` array within the snapshot (i.e. `descriptor.blocks`) |
+| `errors` | `[{phase, message, stack?}]`; `phase` ∈ `exec` \| `getInfo` \| `normalize` |
+| `warnings` | Non-fatal notices (fallbacks, stubs, multiple registrations, etc.), string array |
+
+`toSnapshot(result)` / `serializeSnapshot(result)` provide stable JSON output
+(fixed key order `formatVersion, lockSha256, extensionId, sourceUrl, info, menus, translations, blocks`,
+2-space indent + trailing newline).
+
+### CLI
+
+```sh
+scratch-sandbox extension.js -o snapshot.json
+scratch-sandbox https://example.com/music.js --cache-dir ./cache
+```
+
+---
+
+## Snapshot Schema (formatVersion 1)
+
+```jsonc
+{
+  "formatVersion": 1,
+  "lockSha256": "<source sha256>",
+  "extensionId": "pen",
+  "sourceUrl": "https://example.com/pen-style.js",
+  "info": { /* raw getInfo() */ },
+  "menus": {
+    "colorParam": {
+      "acceptReporters": true,
+      "items": [{"text": "Color", "value": "1", "textI18n": {"en": "Color"}}]
+    }
+  },
+  "translations": { "zh-cn": { "_LABEL_TEXT": "颜色" } },
+  "blocks": [
+    {
+      "opcode": "clear",
+      "blockType": "command",      // hat|command|reporter|boolean|conditional|loop|event|label|button
+      "text": "erase all",         // [X] converted to %1..%N; multiline text joined with '\n'
+      "textI18n": { "zh-cn": "清除全部" }, // per-locale text; 'en' always present; omitted entirely when no translations
+      "args": [
+        {"name": "COLOR", "type": "color", "defaultValue": null}  // defaultValue always string (aligned with vm String(...))
+      ],
+      "isTerminal": false,          // always true for hat/event
+      "prefix": "erase all",       // text before first %N (trailing whitespace trimmed)
+      "mutation": null,            // isDynamic blocks: <mutation blockInfo="..."/>
+      "blockIconURI": "data:...",   // block-level fallback to info.blockIconURI
+      "disableMonitor": false,
+      "hidden": false               // hideFromPalette
+    }
+    // plus label/button entries (opcode: null, args: [], prefix: null)
+  ]
+}
+```
+
+**Argument types** (schema lowercase): `string | number | boolean | angle | color | matrix | note | image`
+
+**Menu items**: static `[{text, value}]`; dynamic menus retain `items` as a function name string (`"getDynamicItems"`).
+
+> `getInfo()` fields like `translations`, `targetTypes`, `filter`, `hideFromPalette` are preserved as-is in `info`.
+
+---
+
+## Localization (textI18n / translations)
+
+- Calling `Scratch.translate.setup({locale, messages})` inside an extension captures a `{locale: {id: text}}`
+  dictionary (aligned with TurboWarp vm `tw-l10n.js` semantics: whole-replacement, `_`+default as id,
+  missing id falls back to default, `missingTranslation:ignore` fallback, en passthrough without `{}` formatting).
+- Each block/menu item's `textI18n = {locale: text}`: always includes `'en'` (matching the main `text`),
+  plus captured locales. The main `text` field always retains the English original; translations appear only in `textI18n`.
+- The `%1..%N` placeholder count must match the main text for each locale, otherwise that locale falls back
+  to English (validated by `convertLinesToEntry`).
+- Top-level `translations` is the merged dictionary: `captured ⊕ getInfo().translations` (per-locale merge,
+  sandbox capture takes priority); only present when a non-empty dictionary was captured during parsing.
+
+---
+
+## Alignment with TurboWarp scratch-vm
+
+Normalization follows TurboWarp/scratch-vm (commit `c4823421`, v2.1.46) as the authoritative implementation:
+
+- `extension-manager.js`: `_prepareExtensionInfo` / `_prepareBlockInfo` / `_prepareMenuInfo` (menu short-form
+  normalization, text fallback to opcode, 'Missing opcode for block')
+- `engine/runtime.js`: `_convertBlockForScratchBlocks` / `_convertPlaceholders` (`[X]` → `%N` placeholders,
+  default value String() coercion, prefix extraction)
+- `util/cast.js`, `util/color.js` are vendored verbatim (`src/vendor/`, upstream MPL-2.0)
+
+### Intentional Differences (Snapshot Design Decisions)
+
+1. **Continuous placeholder numbering**: vm renumbers from `%1` per "output line" (starting from `%3` when a block
+   icon is present); this snapshot numbers continuously `%1..%N` across the full text, ensuring `args[i] ↔ %(i+1)`.
+2. **label/button entries preserved**; `'---'` separators and XML block markup are excluded (plain-text `.sb`
+   cannot express them).
+3. **Type output lowercase**: vm internal `'Boolean'` is output as `'boolean'`.
+4. **Errors are strict** (spec §6.4): missing opcode, unknown menu, invalid id, `getInfo()` returning null,
+   timeout, etc. → `ok:false`.
+5. **Unknown `Scratch.extensions` member access in sandbox only warns** (returns undefined); property writes
+   are treated as legacy registration (logged + ignored).
+
+---
+
+## requireScript Semantics (§6.3)
+
+- `data:` URIs: synchronous execution (aligned with legacy TW API), with an execution warning logged.
+- Absolute `http(s)` URLs: require the `fetch` option, otherwise throws "Network disabled (no fetch provided,
+  cannot load absolute URL: …)".
+- Relative paths / bare filenames: resolved under `cacheDir` (`..` traversal rejected); `.js` extension appended
+  if missing; non-existent files report "not found in cache".
+- Without `cacheDir`, relative paths report "Network disabled (relative path … requires cacheDir)".
+- All requireScript calls return an already-resolved Promise (await-compatible); load logs include sha256.
+
+---
+
+## Unsandboxed Mode
+
+Many TurboWarp extensions check `Scratch.extensions.unsandboxed` at registration time and only proceed if true.
+The default sandbox sets `unsandboxed: false` (matching real sandboxed behavior), so these extensions refuse to register.
+
+The `unsandboxed: true` option simulates this flag **inside the sandbox**, allowing guards to pass—
+without introducing any real host APIs:
+
+### How It Works
+
+1. **Flag simulation**: Sets `Scratch.extensions.unsandboxed = true`, so
+   `if (!Scratch.extensions.unsandboxed) throw` guards pass.
+2. **Realm-local document stub**: `createElement` returns elements with `getContext`/`getBoundingClientRect`/
+   `append` and other methods.
+3. **Universal fallback `__sbAny`**: A Proxy where any property access / call / construct returns itself.
+   Covers WebGL constant chains (`gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT`), Canvas 2D context methods,
+   twgl, etc.
+4. **Realm-added class shims**: `MutationObserver`, `Headers`, `DOMParser`, `Image`, `localStorage`,
+   `SpeechRecognition`.
+5. **renderer/runtime stub extensions**: `_allDrawables`/`createDrawable`/`getNativeSize`/
+   `_layerGroups`/`_groupOrdering`/`frameLoop`/`runtimeOptions`/`setInterpolation`/
+   `storage.DataFormat`/`fontManager`/`ext_scratch3_looks`/`ext_pen`/`ioDevices.mouse|video|userData`, etc.
+6. **Skin base class alignment**: `renderer.exports.Skin` constructor saves `_renderer`/`_silhouette`/`_id`
+   and provides `emitWasAltered()`.
+
+**No real host APIs are introduced** (no network/fetch/WebSocket/audio-video devices/wasm); execution remains
+within the node:vm sandbox.
+
+### Results
+
+Converts 25 of the 31 "must run unsandboxed" guard extensions to successful parsing (98/104 total ok).
+The remaining 6 depend on `Scratch.external.importModule/evalAndReturn` for async external CDN library loading,
+which cannot be faked.
+
+---
+
+## Security Statement
+
+- **node:vm is not a security boundary.** This package should only execute trusted extensions; `parseExtension`'s
+  role is "controlled execution," not malicious code isolation.
+- **Realm-local shims**: Context globals are created with `Object.create(null)`; shims like `TextEncoder`/
+  `TextDecoder`/`btoa`/`atob`/`navigator`/`location`/`window`/`renderer`/`SpeechRecognition` are all defined
+  **inside the realm script** (assembled with realm-local built-ins via vm.runInContext), so the sandbox's
+  `constructor` chain can only reach realm-local built-ins, not host globals like `process`. Some pure-function
+  shims reuse host built-ins (`Uint8Array`, etc., re-exported as realm built-ins); see `src/sandbox.js` header comment.
+- **Known boundaries (not hardened)**: The following host objects are exposed as-is to the sandbox — `console`,
+  timers (`setTimeout`, etc., wrapped with catch-warning), `navigator.userAgent` (via `coverSystemInfo`),
+  `Scratch.canRecordAudio` and other capability-probing functions, and the `document` stub when
+  `allowDocument: true` or `unsandboxed: true`. Malicious extensions can reach the host process through these.
+- **Async safety net**: Host `unhandledRejection`/`uncaughtException` during the parsing window whose stack
+  matches extension source (`url` or `scratch-sandbox-extension.js`) are swallowed as warnings, preventing
+  parse failures from crashing the host process; timer callback errors in the sandbox also produce only warnings.
+
+---
+
+## Batch Parse Results
+
+Batch-parsed all 104 extensions from the [TurboWarp/extensions](https://github.com/TurboWarp/extensions)
+repository's `extensions.json` (`tools/parse-all.mjs`).
+
+### Default Sandbox Mode (`unsandboxed: false`)
+
+| Status | Count | Description |
+| --- | --- | --- |
+| ok | 65 | Successfully parsed `descriptor.blocks` (some with translation dictionaries) |
+| "must run unsandboxed" guard | 31 | Extension itself requires unsandboxed (sandbox doesn't simulate by default) |
+| Real DOM/device dependency | 2 | `SensingPlus` (needs canvas), `mbw/xml` (needs `DOMParser`) |
+| Async init timeout (10s) | 6 | Depend on `Scratch.external.importModule/evalAndReturn` to load external libraries |
+
+### `unsandboxed: true` Mode
+
+```sh
+node tools/parse-all-uns.mjs
+```
+
+| Status | Count | Description |
+| --- | --- | --- |
+| ok | 98 | Guards pass + realm-local stubs cover WebGL/Canvas/MutationObserver/Headers/DOMParser/localStorage, etc. |
+| FAIL | 6 | All are `Scratch.external.importModule/evalAndReturn` (TensorFlow/box2d/LZString/NG SDK/pico vocalizer)—require real network+CDN |
+
+> All 104 extensions executed without host process crashes (async safety net: over-budget sessions produce only warnings).
+
+---
+
+## Obfuscation Comparison Tests
+
+`test/obfuscation.test.js` + `tools/obfuscate.mjs`—a self-built dependency-free JS obfuscator (tokenizer rewrite),
+validating that `parseExtension` does not depend on source format / comments / string literal notation / local variable names.
+
+**Obfuscation transforms**:
+
+1. Comment removal (line + block comments, with quote-state tracking)
+2. String escaping: each character in single/double-quoted strings represented as `\xNN`/`\uNNNN`; quotes swapped
+3. Identifier renaming: `var/let/const/function/class` declared bindings → `_obf_N` (same-name unified mapping);
+   property access `.foo` and object literal keys `{key:}` are not renamed
+4. Whitespace compression
+
+**Test**: Original source and obfuscated version are each `parseExtension`-ed, then `descriptor` is compared
+(excluding `lockSha256`), requiring exact equality. Covers 2 representative extensions: default sandbox mode
+(`gamejolt`, 69 blocks) + `unsandboxed: true` mode (`cursor`).
+
+---
+
+## License
+
+This package is MIT License (see `LICENSE`). The following files are from TurboWarp/scratch-vm (upstream MPL-2.0):
+
+- `src/vendor/cast.js` (originally `src/util/cast.js`)
+- `src/vendor/color.js` (originally `src/util/color.js`)
+
+`src/normalize.js` is an independent rewrite referencing the upstream implementation. Upstream repo:
+<https://github.com/TurboWarp/scratch-vm>.
+
+---
+
+## Development
+
+```sh
+npm test            # node --test test/*.test.js (43 tests)
+node src/cli.js test/fixtures/pen-style.js -o /tmp/pen.json
+```
+
+Golden baselines (`test/fixtures/*.golden.json`) are snapshots of `parseExtension` output, manually verified
+against vm `_convertBlockForScratchBlocks` rules. See each fixture's header comment.
+
+### Test Coverage
+
+| Test File | Count | Coverage |
+| --- | --- | --- |
+| `test/parse.test.js` | 41 | Golden deep-compare (6 fixtures), escape/timeout/CJS/legacy/null/requireScript/idempotency/unsandboxed guard |
+| `test/obfuscation.test.js` | 2 | Obfuscation comparison (gamejolt default + cursor unsandboxed) |
+
+### Tools
+
+| File | Purpose |
+| --- | --- |
+| `tools/obfuscate.mjs` | JS obfuscator (CLI + importable) |
+| `tools/parse-all.mjs` | Batch parse in default sandbox mode |
+| `tools/parse-all-uns.mjs` | Batch parse in unsandboxed mode |
