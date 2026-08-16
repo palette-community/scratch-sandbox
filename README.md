@@ -1,28 +1,29 @@
 # scratch-sandbox
 
-在沙箱中执行 Scratch/TurboWarp 扩展 JS 源码，提取积木元数据（blockInfo 快照），
-服务于 [scratch-toolchain](https://github.com/palette-community/scratch-toolchain) 的扩展高度
-`.sb` 文本渲染。零运行时依赖（仅使用 node:vm 等内建模块），Node >= 18，纯 ESM。
+Execute Scratch/TurboWarp extension JS source code in a sandbox, extracting block metadata
+(blockInfo snapshots) for [scratch-toolchain](https://github.com/palette-community/scratch-toolchain)'s
+extension-height `.sb` text rendering. Zero runtime dependencies (uses only node:vm and other
+built-in modules), Node >= 18, pure ESM.
 
-**[English](README.en.md)** | 中文
+English | **[中文](README.zh-CN.md)**
 
-## 目录
+## Table of Contents
 
-- [安装与使用](#安装与使用)
-- [快照 schema](#快照-schemaformatversion-1)
-- [本地化](#本地化texti18n--translations)
-- [与 TurboWarp scratch-vm 的一致性](#与-turbowarp-scratch-vm-的一致性)
-- [requireScript 语义](#requirescript-语义)
-- [unsandboxed 模式](#unsandboxed-模式)
-- [安全声明](#安全声明)
-- [批量解析结果](#批量解析结果)
-- [混淆对比测试](#混淆对比测试)
-- [许可](#许可)
-- [开发](#开发)
+- [Installation & Usage](#installation--usage)
+- [Snapshot Schema](#snapshot-schema-formatversion-1)
+- [Localization](#localization-texti18n--translations)
+- [Alignment with TurboWarp scratch-vm](#alignment-with-turbowarp-scratch-vm)
+- [requireScript Semantics](#requirescript-semantics)
+- [Unsandboxed Mode](#unsandboxed-mode)
+- [Security Statement](#security-statement)
+- [Batch Parse Results](#batch-parse-results)
+- [Obfuscation Comparison Tests](#obfuscation-comparison-tests)
+- [License](#license)
+- [Development](#development)
 
 ---
 
-## 安装与使用
+## Installation & Usage
 
 ```sh
 npm install scratch-sandbox
@@ -32,32 +33,32 @@ npm install scratch-sandbox
 import {parseExtension} from 'scratch-sandbox';
 
 const result = await parseExtension(sourceString, {
-    url: 'https://example.com/my-extension.js', // 源码 URL（用于 requireScript 解析与快照记录）
-    cacheDir: null,     // requireScript 相对路径的解析根（可选）
-    fetch: null,        // 自定义 fetch（可选；不提供时绝对 URL 加载报"网络已禁用"）
-    timeoutMs: 5000,    // 总超时（执行源码 → getInfo 完成）
-    allowDocument: false, // 是否注入最小 document stub（极少扩展需要）
-    unsandboxed: false  // 模拟 TW unsandboxed 标志 + realm 本地 stub（见下文）
+    url: 'https://example.com/my-extension.js', // source URL (for requireScript resolution & snapshot)
+    cacheDir: null,     // root for resolving relative requireScript paths (optional)
+    fetch: null,        // custom fetch (optional; absolute URLs fail with "network disabled" without it)
+    timeoutMs: 5000,    // total timeout (source execution → getInfo completion)
+    allowDocument: false, // inject a minimal document stub (rarely needed)
+    unsandboxed: false  // simulate TW unsandboxed flag + realm-local stubs (see below)
 });
 ```
 
 ### ParseResult
 
-| 字段 | 说明 |
+| Field | Description |
 | --- | --- |
-| `ok` | 是否成功（false 时 `errors` 含失败原因） |
-| `extensionId` | 扩展 id（VM 规则：`^[a-z0-9]+$`，大小写不敏感） |
-| `sha256` | 源码 SHA-256（hex） |
-| `scratchVmVersion` | 对齐的 VM 版本标识（默认 `'turbowarp'`） |
-| `info` | `getInfo()` 原始返回值（descriptor 原文） |
-| `descriptor` | [快照对象](#快照-schemaformatversion-1)（含 `formatVersion`、`lockSha256`、`blocks` 等） |
-| `blockInfo` | 快照内的 `blocks` 数组（即 `descriptor.blocks`） |
-| `errors` | `[{phase, message, stack?}]`；`phase` ∈ `exec` \| `getInfo` \| `normalize` |
-| `warnings` | 非致命提示（回退、stub、多注册等），字符串数组 |
+| `ok` | Whether parsing succeeded (false → see `errors`) |
+| `extensionId` | Extension id (VM rule: `^[a-z0-9]+$`, case-insensitive) |
+| `sha256` | Source SHA-256 (hex) |
+| `scratchVmVersion` | Aligned VM version identifier (default `'turbowarp'`) |
+| `info` | Raw `getInfo()` return value (descriptor original) |
+| `descriptor` | [Snapshot object](#snapshot-schema-formatversion-1) (contains `formatVersion`, `lockSha256`, `blocks`, etc.) |
+| `blockInfo` | The `blocks` array within the snapshot (i.e. `descriptor.blocks`) |
+| `errors` | `[{phase, message, stack?}]`; `phase` ∈ `exec` \| `getInfo` \| `normalize` |
+| `warnings` | Non-fatal notices (fallbacks, stubs, multiple registrations, etc.), string array |
 
-`toSnapshot(result)` / `serializeSnapshot(result)` 提供稳定 JSON 输出
-（固定 key 顺序 `formatVersion, lockSha256, extensionId, sourceUrl, info, menus, translations, blocks`，
-2 空格缩进 + 末尾换行）。
+`toSnapshot(result)` / `serializeSnapshot(result)` provide stable JSON output
+(fixed key order `formatVersion, lockSha256, extensionId, sourceUrl, info, menus, translations, blocks`,
+2-space indent + trailing newline).
 
 ### CLI
 
@@ -68,15 +69,15 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
 
 ---
 
-## 快照 schema（formatVersion 1）
+## Snapshot Schema (formatVersion 1)
 
 ```jsonc
 {
   "formatVersion": 1,
-  "lockSha256": "<源码 sha256>",
+  "lockSha256": "<source sha256>",
   "extensionId": "pen",
   "sourceUrl": "https://example.com/pen-style.js",
-  "info": { /* getInfo() 原文 */ },
+  "info": { /* raw getInfo() */ },
   "menus": {
     "colorParam": {
       "acceptReporters": true,
@@ -88,203 +89,217 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
     {
       "opcode": "clear",
       "blockType": "command",      // hat|command|reporter|boolean|conditional|loop|event|label|button
-      "text": "erase all",         // [X] 已转为 %1..%N；多行文本以 '\n' 连接
-      "textI18n": { "zh-cn": "清除全部" }, // 各语言文本；'en' 恒存在；无翻译字典时整个字段省略
+      "text": "erase all",         // [X] converted to %1..%N; multiline text joined with '\n'
+      "textI18n": { "zh-cn": "清除全部" }, // per-locale text; 'en' always present; omitted entirely when no translations
       "args": [
-        {"name": "COLOR", "type": "color", "defaultValue": null}  // defaultValue 始终为字符串（对齐 vm String(...)）
+        {"name": "COLOR", "type": "color", "defaultValue": null}  // defaultValue always string (aligned with vm String(...))
       ],
-      "isTerminal": false,          // hat/event 恒为 true
-      "prefix": "erase all",       // 第一个 %N 之前的文本（trim 尾空白）
-      "mutation": null,            // isDynamic 积木为 <mutation blockInfo="..."/>
-      "blockIconURI": "data:...",   // 积木级回退到 info.blockIconURI
+      "isTerminal": false,          // always true for hat/event
+      "prefix": "erase all",       // text before first %N (trailing whitespace trimmed)
+      "mutation": null,            // isDynamic blocks: <mutation blockInfo="..."/>
+      "blockIconURI": "data:...",   // block-level fallback to info.blockIconURI
       "disableMonitor": false,
       "hidden": false               // hideFromPalette
     }
-    // 以及 label/button 条目（opcode: null, args: [], prefix: null）
+    // plus label/button entries (opcode: null, args: [], prefix: null)
   ]
 }
 ```
 
-**参数类型**（schema 小写）：`string | number | boolean | angle | color | matrix | note | image`
+**Argument types** (schema lowercase): `string | number | boolean | angle | color | matrix | note | image`
 
-**菜单位条目**：静态 `[{text, value}]`；动态菜单保留 `items` 为函数名字符串（`"getDynamicItems"`）。
+**Menu items**: static `[{text, value}]`; dynamic menus retain `items` as a function name string (`"getDynamicItems"`).
 
-> `getInfo()` 的 `translations`、`targetTypes`、`filter`、`hideFromPalette` 等非积木字段原样保留在 `info`。
-
----
-
-## 本地化（textI18n / translations）
-
-- 扩展内调用 `Scratch.translate.setup({locale, messages})` 会捕获 `{locale: {id: text}}` 字典（对齐
-  TurboWarp vm `tw-l10n.js` 语义：整体替换、`_`+default 作 id、缺 id 用 default、`missingTranslation:ignore`
-  回退 default、en 直通且不做 `{}` 占位符格式化）。
-- 快照中每个积木/菜单项的 `textI18n = {locale: text}`：恒含 `'en'`（即主 `text`），加捕获过的语言；
-  `text` 本身始终保留英文原文，翻译只体现在 `textI18n`。
-- 各语言的 `%1..%N` 占位符个数必须与主文本一致，否则该语言条目回退到英文（`convertLinesToEntry` 校验）。
-- 顶层 `translations` 为合并后的翻译字典：`捕获字典 ⊕ getInfo().translations`（按 locale 合并，
-  沙箱捕获优先）；仅当解析窗口内捕获到非空字典时才出现。
+> `getInfo()` fields like `translations`, `targetTypes`, `filter`, `hideFromPalette` are preserved as-is in `info`.
 
 ---
 
-## 与 TurboWarp scratch-vm 的一致性
+## Localization (textI18n / translations)
 
-归一化以 TurboWarp/scratch-vm（commit `c4823421`，v2.1.46）为权威实现：
-
-- `extension-manager.js` 的 `_prepareExtensionInfo` / `_prepareBlockInfo` / `_prepareMenuInfo`（菜单短格式归一化、text 回退 opcode、'Missing opcode for block'）
-- `engine/runtime.js` 的 `_convertBlockForScratchBlocks` / `_convertPlaceholders`（`[X]` → `%N` 占位、默认值 String() 化、prefix 截取）
-- `util/cast.js`、`util/color.js` 以 vendored 方式逐字引入（`src/vendor/`，上游 MPL-2.0）
-
-### 有意差异（快照设计决策）
-
-1. **占位符连续编号**：vm 按"输出行"重新从 `%1` 编号（有块图标时从 `%3` 开始）；本快照对全文连续编号
-   `%1..%N`，保证 `args[i] ↔ %(i+1)`。
-2. **label/button 保留、`'---'` 分隔符与 XML 积木不进快照**（纯文本 .sb 无法表达）。
-3. **类型输出小写短横线**：vm 内部值 `'Boolean'` 输出为 `'boolean'`。
-4. **错误不宽容**（spec §6.4）：缺 opcode、未知菜单、非法 id、`getInfo()` 返回 null、超时等 → `ok:false`。
-5. **沙箱内 `Scratch.extensions` 未知成员访问仅警告**（返回 undefined），写入属性视为旧式注册（记录 + 忽略）。
+- Calling `Scratch.translate.setup({locale, messages})` inside an extension captures a `{locale: {id: text}}`
+  dictionary (aligned with TurboWarp vm `tw-l10n.js` semantics: whole-replacement, `_`+default as id,
+  missing id falls back to default, `missingTranslation:ignore` fallback, en passthrough without `{}` formatting).
+- Each block/menu item's `textI18n = {locale: text}`: always includes `'en'` (matching the main `text`),
+  plus captured locales. The main `text` field always retains the English original; translations appear only in `textI18n`.
+- The `%1..%N` placeholder count must match the main text for each locale, otherwise that locale falls back
+  to English (validated by `convertLinesToEntry`).
+- Top-level `translations` is the merged dictionary: `captured ⊕ getInfo().translations` (per-locale merge,
+  sandbox capture takes priority); only present when a non-empty dictionary was captured during parsing.
 
 ---
 
-## requireScript 语义（§6.3）
+## Alignment with TurboWarp scratch-vm
 
-- `data:` URI：同步执行（对齐旧 TW API），记录执行告警。
-- 绝对 `http(s)` URL：需要 `fetch` 选项，否则抛「网络已禁用（未提供 fetch，无法加载绝对 URL: …）」。
-- 相对路径 / 纯文件名：在 `cacheDir` 下解析（`..` 越界拒绝）；无扩展名时尝试补 `.js`；不存在则报「缓存中找不到」。
-- 未提供 `cacheDir` 时相对路径报「网络已禁用（相对路径 … 需要 cacheDir）」。
-- 所有 requireScript 返回已 resolve 的 Promise（await 兼容）；加载日志带 sha256。
+Normalization follows TurboWarp/scratch-vm (commit `c4823421`, v2.1.46) as the authoritative implementation:
+
+- `extension-manager.js`: `_prepareExtensionInfo` / `_prepareBlockInfo` / `_prepareMenuInfo` (menu short-form
+  normalization, text fallback to opcode, 'Missing opcode for block')
+- `engine/runtime.js`: `_convertBlockForScratchBlocks` / `_convertPlaceholders` (`[X]` → `%N` placeholders,
+  default value String() coercion, prefix extraction)
+- `util/cast.js`, `util/color.js` are vendored verbatim (`src/vendor/`, upstream MPL-2.0)
+
+### Intentional Differences (Snapshot Design Decisions)
+
+1. **Continuous placeholder numbering**: vm renumbers from `%1` per "output line" (starting from `%3` when a block
+   icon is present); this snapshot numbers continuously `%1..%N` across the full text, ensuring `args[i] ↔ %(i+1)`.
+2. **label/button entries preserved**; `'---'` separators and XML block markup are excluded (plain-text `.sb`
+   cannot express them).
+3. **Type output lowercase**: vm internal `'Boolean'` is output as `'boolean'`.
+4. **Errors are strict** (spec §6.4): missing opcode, unknown menu, invalid id, `getInfo()` returning null,
+   timeout, etc. → `ok:false`.
+5. **Unknown `Scratch.extensions` member access in sandbox only warns** (returns undefined); property writes
+   are treated as legacy registration (logged + ignored).
 
 ---
 
-## unsandboxed 模式
+## requireScript Semantics (§6.3)
 
-许多 TurboWarp 扩展在注册时检查 `Scratch.extensions.unsandboxed`，为 true 时才继续。默认沙箱
-`unsandboxed: false`（对齐真实 sandboxed 行为），这些扩展会拒绝注册。
+- `data:` URIs: synchronous execution (aligned with legacy TW API), with an execution warning logged.
+- Absolute `http(s)` URLs: require the `fetch` option, otherwise throws "Network disabled (no fetch provided,
+  cannot load absolute URL: …)".
+- Relative paths / bare filenames: resolved under `cacheDir` (`..` traversal rejected); `.js` extension appended
+  if missing; non-existent files report "not found in cache".
+- Without `cacheDir`, relative paths report "Network disabled (relative path … requires cacheDir)".
+- All requireScript calls return an already-resolved Promise (await-compatible); load logs include sha256.
 
-`unsandboxed: true` 选项**在沙箱内**模拟该标志，使守卫通过——不引入任何真实宿主 API：
+---
 
-### 工作原理
+## Unsandboxed Mode
 
-1. **标志模拟**：设置 `Scratch.extensions.unsandboxed = true`，使
-   `if (!Scratch.extensions.unsandboxed) throw` 守卫通过。
-2. **realm 本地 document stub**：`createElement` 返回带 `getContext`/`getBoundingClientRect`/
-   `append` 等方法的元素。
-3. **万能兜底值 `__sbAny`**：一个 Proxy——任何属性访问/调用/构造都返回自身。覆盖 WebGL 常量链式调用
-   （`gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT`）、Canvas 2d 上下文方法、twgl 等。
-4. **realm 新增类 shim**：`MutationObserver`、`Headers`、`DOMParser`、`Image`、`localStorage`、
-   `SpeechRecognition`。
-5. **renderer/runtime stub 扩展**：`_allDrawables`/`createDrawable`/`getNativeSize`/
+Many TurboWarp extensions check `Scratch.extensions.unsandboxed` at registration time and only proceed if true.
+The default sandbox sets `unsandboxed: false` (matching real sandboxed behavior), so these extensions refuse to register.
+
+The `unsandboxed: true` option simulates this flag **inside the sandbox**, allowing guards to pass—
+without introducing any real host APIs:
+
+### How It Works
+
+1. **Flag simulation**: Sets `Scratch.extensions.unsandboxed = true`, so
+   `if (!Scratch.extensions.unsandboxed) throw` guards pass.
+2. **Realm-local document stub**: `createElement` returns elements with `getContext`/`getBoundingClientRect`/
+   `append` and other methods.
+3. **Universal fallback `__sbAny`**: A Proxy where any property access / call / construct returns itself.
+   Covers WebGL constant chains (`gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT`), Canvas 2D context methods,
+   twgl, etc.
+4. **Realm-added class shims**: `MutationObserver`, `Headers`, `DOMParser`, `Image`, `localStorage`,
+   `SpeechRecognition`.
+5. **renderer/runtime stub extensions**: `_allDrawables`/`createDrawable`/`getNativeSize`/
    `_layerGroups`/`_groupOrdering`/`frameLoop`/`runtimeOptions`/`setInterpolation`/
-   `storage.DataFormat`/`fontManager`/`ext_scratch3_looks`/`ext_pen`/`ioDevices.mouse|video|userData` 等。
-6. **Skin 基类对齐**：`renderer.exports.Skin` 构造时保存 `_renderer`/`_silhouette`/`_id`，
-   并提供 `emitWasAltered()` 方法。
+   `storage.DataFormat`/`fontManager`/`ext_scratch3_looks`/`ext_pen`/`ioDevices.mouse|video|userData`, etc.
+6. **Skin base class alignment**: `renderer.exports.Skin` constructor saves `_renderer`/`_silhouette`/`_id`
+   and provides `emitWasAltered()`.
 
-**不引入任何真实宿主 API**（无网络/fetch/WebSocket/音视频设备/wasm），仍走 node:vm 沙箱执行。
+**No real host APIs are introduced** (no network/fetch/WebSocket/audio-video devices/wasm); execution remains
+within the node:vm sandbox.
 
-### 效果
+### Results
 
-将 31 个"must run unsandboxed"守卫扩展中的 25 个转为成功解析（加上原有 ok，总计 98/104）。
-剩余 6 个依赖 `Scratch.external.importModule/evalAndReturn` 异步加载外部 CDN 库，不可伪造。
-
----
-
-## 安全声明
-
-- **node:vm 不是安全边界**。本包只应执行受信任扩展；`parseExtension` 的职责是"受控执行"，
-  不是恶意代码隔离。
-- **realm 本地 shim**：context 全局以 `Object.create(null)` 创建；`TextEncoder`/`TextDecoder`/
-  `btoa`/`atob`/`navigator`/`location`/`window`/`renderer`/`SpeechRecognition` 等 shim 全部在
-  **realm 脚本内部定义**（vm.runInContext 里用 realm 本地内建拼装），使沙箱内 `constructor`
-  链只能触达 realm 本地内建，无法触达宿主 `process` 等全局。部分纯函数 shim 会复用宿主内建
-  （`Uint8Array` 等，作为 realm 内建重新导出），见 `src/sandbox.js` 头注释。
-- **已知边界（非加固）**：以下宿主对象会原样暴露给沙箱 —— `console`、计时器
-  （`setTimeout` 等，包装为 catch-warning）、`navigator.userAgent`（经 `coverSystemInfo`）、
-  `Scratch.canRecordAudio` 等能力探测函数、以及 `allowDocument: true` 或 `unsandboxed: true` 时的
-  `document` stub。恶意扩展可以通过这些宿主函数触达宿主进程。
-- **异步安全网**：解析窗口内宿主 `unhandledRejection`/`uncaughtException` 若栈命中扩展源码
-  （`url` 或 `scratch-sandbox-extension.js`）会被转为 warning 吞掉，避免解析失败击穿宿主进程；
-  沙箱内计时器回调抛错同样只产生 warning。
+Converts 25 of the 31 "must run unsandboxed" guard extensions to successful parsing (98/104 total ok).
+The remaining 6 depend on `Scratch.external.importModule/evalAndReturn` for async external CDN library loading,
+which cannot be faked.
 
 ---
 
-## 批量解析结果
+## Security Statement
 
-对 [TurboWarp/extensions](https://github.com/TurboWarp/extensions) 仓库 `extensions.json` 中
-全部 104 个扩展执行批量解析（`tools/parse-all.mjs`）。
+- **node:vm is not a security boundary.** This package should only execute trusted extensions; `parseExtension`'s
+  role is "controlled execution," not malicious code isolation.
+- **Realm-local shims**: Context globals are created with `Object.create(null)`; shims like `TextEncoder`/
+  `TextDecoder`/`btoa`/`atob`/`navigator`/`location`/`window`/`renderer`/`SpeechRecognition` are all defined
+  **inside the realm script** (assembled with realm-local built-ins via vm.runInContext), so the sandbox's
+  `constructor` chain can only reach realm-local built-ins, not host globals like `process`. Some pure-function
+  shims reuse host built-ins (`Uint8Array`, etc., re-exported as realm built-ins); see `src/sandbox.js` header comment.
+- **Known boundaries (not hardened)**: The following host objects are exposed as-is to the sandbox — `console`,
+  timers (`setTimeout`, etc., wrapped with catch-warning), `navigator.userAgent` (via `coverSystemInfo`),
+  `Scratch.canRecordAudio` and other capability-probing functions, and the `document` stub when
+  `allowDocument: true` or `unsandboxed: true`. Malicious extensions can reach the host process through these.
+- **Async safety net**: Host `unhandledRejection`/`uncaughtException` during the parsing window whose stack
+  matches extension source (`url` or `scratch-sandbox-extension.js`) are swallowed as warnings, preventing
+  parse failures from crashing the host process; timer callback errors in the sandbox also produce only warnings.
 
-### 默认沙箱模式（`unsandboxed: false`）
+---
 
-| 状态 | 数量 | 说明 |
+## Batch Parse Results
+
+Batch-parsed all 104 extensions from the [TurboWarp/extensions](https://github.com/TurboWarp/extensions)
+repository's `extensions.json` (`tools/parse-all.mjs`).
+
+### Default Sandbox Mode (`unsandboxed: false`)
+
+| Status | Count | Description |
 | --- | --- | --- |
-| ok | 65 | 成功解析出 `descriptor.blocks`（若干带翻译字典） |
-| "must run unsandboxed" 守卫 | 31 | 扩展自身要求 unsandboxed（沙箱默认不模拟） |
-| 真实 DOM/设备依赖 | 2 | `SensingPlus`（需 canvas）、`mbw/xml`（需 `DOMParser`） |
-| 异步初始化超时（10s） | 6 | 依赖 `Scratch.external.importModule/evalAndReturn` 加载外部库 |
+| ok | 65 | Successfully parsed `descriptor.blocks` (some with translation dictionaries) |
+| "must run unsandboxed" guard | 31 | Extension itself requires unsandboxed (sandbox doesn't simulate by default) |
+| Real DOM/device dependency | 2 | `SensingPlus` (needs canvas), `mbw/xml` (needs `DOMParser`) |
+| Async init timeout (10s) | 6 | Depend on `Scratch.external.importModule/evalAndReturn` to load external libraries |
 
-### `unsandboxed: true` 模式
+### `unsandboxed: true` Mode
 
 ```sh
 node tools/parse-all-uns.mjs
 ```
 
-| 状态 | 数量 | 说明 |
+| Status | Count | Description |
 | --- | --- | --- |
-| ok | 98 | 守卫通过 + realm 本地 stub 覆盖 WebGL/Canvas/MutationObserver/Headers/DOMParser/localStorage 等 |
-| FAIL | 6 | 全部为 `Scratch.external.importModule/evalAndReturn`（TensorFlow/box2d/LZString/NG SDK/pico vocalizer）——需要真实网络+CDN |
+| ok | 98 | Guards pass + realm-local stubs cover WebGL/Canvas/MutationObserver/Headers/DOMParser/localStorage, etc. |
+| FAIL | 6 | All are `Scratch.external.importModule/evalAndReturn` (TensorFlow/box2d/LZString/NG SDK/pico vocalizer)—require real network+CDN |
 
-> 全部 104 项均成功执行且未出现宿主进程崩溃（异步安全网覆盖：超标会话只产生 warning）。
-
----
-
-## 混淆对比测试
-
-`test/obfuscation.test.js` + `tools/obfuscate.mjs`——自研无依赖 JS 混淆器（tokenizer 重写），
-验证 `parseExtension` 不依赖源码格式/注释/字符串字面量写法/局部变量名。
-
-**混淆变换**：
-
-1. 注释删除（行注释 + 块注释，跟踪引号状态）
-2. 字符串转义：单/双引号字符串内每个字符用 `\xNN`/`\uNNNN` 表示；引号互换
-3. 标识符重命名：`var/let/const/function/class` 声明绑定 → `_obf_N`（同名统一映射）；
-   属性访问 `.foo` 与对象字面量键 `{key:}` 不重命名
-4. 空白压缩
-
-**测试**：原始源码与混淆版分别 `parseExtension`，对比 `descriptor`（排除 `lockSha256`），要求完全一致。
-覆盖 2 个代表性扩展：沙箱默认模式（`gamejolt`，69 blocks）+ `unsandboxed: true` 模式（`cursor`）。
+> All 104 extensions executed without host process crashes (async safety net: over-budget sessions produce only warnings).
 
 ---
 
-## 许可
+## Obfuscation Comparison Tests
 
-本包为 MIT License（见 `LICENSE`）。以下文件来自 TurboWarp/scratch-vm（上游 MPL-2.0）：
+`test/obfuscation.test.js` + `tools/obfuscate.mjs`—a self-built dependency-free JS obfuscator (tokenizer rewrite),
+validating that `parseExtension` does not depend on source format / comments / string literal notation / local variable names.
 
-- `src/vendor/cast.js`（原 `src/util/cast.js`）
-- `src/vendor/color.js`（原 `src/util/color.js`）
+**Obfuscation transforms**:
 
-`src/normalize.js` 为参考上游实现的独立重写。上游仓库：<https://github.com/TurboWarp/scratch-vm>。
+1. Comment removal (line + block comments, with quote-state tracking)
+2. String escaping: each character in single/double-quoted strings represented as `\xNN`/`\uNNNN`; quotes swapped
+3. Identifier renaming: `var/let/const/function/class` declared bindings → `_obf_N` (same-name unified mapping);
+   property access `.foo` and object literal keys `{key:}` are not renamed
+4. Whitespace compression
+
+**Test**: Original source and obfuscated version are each `parseExtension`-ed, then `descriptor` is compared
+(excluding `lockSha256`), requiring exact equality. Covers 2 representative extensions: default sandbox mode
+(`gamejolt`, 69 blocks) + `unsandboxed: true` mode (`cursor`).
 
 ---
 
-## 开发
+## License
+
+This package is MIT License (see `LICENSE`). The following files are from TurboWarp/scratch-vm (upstream MPL-2.0):
+
+- `src/vendor/cast.js` (originally `src/util/cast.js`)
+- `src/vendor/color.js` (originally `src/util/color.js`)
+
+`src/normalize.js` is an independent rewrite referencing the upstream implementation. Upstream repo:
+<https://github.com/TurboWarp/scratch-vm>.
+
+---
+
+## Development
 
 ```sh
-npm test            # node --test test/*.test.js（43 项测试）
+npm test            # node --test test/*.test.js (43 tests)
 node src/cli.js test/fixtures/pen-style.js -o /tmp/pen.json
 ```
 
-黄金基线（`test/fixtures/*.golden.json`）由 `parseExtension` 对 fixture 输出的快照
-人工核对（对照 vm `_convertBlockForScratchBlocks` 规则）后固化，见各 fixture 头注释。
+Golden baselines (`test/fixtures/*.golden.json`) are snapshots of `parseExtension` output, manually verified
+against vm `_convertBlockForScratchBlocks` rules. See each fixture's header comment.
 
-### 测试覆盖
+### Test Coverage
 
-| 测试文件 | 项数 | 覆盖 |
+| Test File | Count | Coverage |
 | --- | --- | --- |
-| `test/parse.test.js` | 41 | golden 深比较（6 fixture）、逃逸/超时/CJS/legacy/null/requireScript/幂等/unsandboxed 守卫 |
-| `test/obfuscation.test.js` | 2 | 混淆对比（gamejolt 默认 + cursor unsandboxed） |
+| `test/parse.test.js` | 41 | Golden deep-compare (6 fixtures), escape/timeout/CJS/legacy/null/requireScript/idempotency/unsandboxed guard |
+| `test/obfuscation.test.js` | 2 | Obfuscation comparison (gamejolt default + cursor unsandboxed) |
 
-### 工具
+### Tools
 
-| 文件 | 用途 |
+| File | Purpose |
 | --- | --- |
-| `tools/obfuscate.mjs` | JS 混淆器（CLI + 可 import） |
-| `tools/parse-all.mjs` | 默认沙箱模式批量解析 |
-| `tools/parse-all-uns.mjs` | unsandboxed 模式批量解析 |
+| `tools/obfuscate.mjs` | JS obfuscator (CLI + importable) |
+| `tools/parse-all.mjs` | Batch parse in default sandbox mode |
+| `tools/parse-all-uns.mjs` | Batch parse in unsandboxed mode |

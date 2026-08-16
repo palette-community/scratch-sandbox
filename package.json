@@ -1,7 +1,7 @@
 {
   "name": "scratch-sandbox",
   "version": "0.1.0",
-  "description": "从扩展 JS 源码提取积木元数据（blockInfo 快照），供 git-palette 渲染 .sb 文本",
+  "description": "Parse Scratch/TurboWarp extension JS source to extract block metadata (blockInfo snapshots) for scratch-toolchain .sb rendering",
   "type": "module",
   "main": "src/index.js",
   "exports": {
