@@ -26,7 +26,7 @@ English | **[中文](README.zh-CN.md)**
 ## Installation & Usage
 
 ```sh
-npm install scratch-sandbox
+npm install github:palette-community/scratch-sandbox
 ```
 
 ```js

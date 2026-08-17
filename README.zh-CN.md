@@ -25,7 +25,7 @@
 ## 安装与使用
 
 ```sh
-npm install scratch-sandbox
+npm install github:palette-community/scratch-sandbox
 ```
 
 ```js
