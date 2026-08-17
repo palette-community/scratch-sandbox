@@ -2,8 +2,10 @@
 
 Execute Scratch/TurboWarp extension JS source code in a sandbox, extracting block metadata
 (blockInfo snapshots) for [scratch-toolchain](https://github.com/palette-community/scratch-toolchain)'s
-extension-height `.sb` text rendering. Zero runtime dependencies (uses only node:vm and other
-built-in modules), Node >= 18, pure ESM.
+extension-height `.sb` text rendering. Zero runtime dependencies, Node >= 18 / modern browser, pure ESM.
+
+**Dual backend**: automatically selects `node:vm` (Node) or sandboxed `<iframe>` (browser) —
+the `parseExtension()` API is identical in both environments.
 
 English | **[中文](README.zh-CN.md)**
 
@@ -197,6 +199,44 @@ within the node:vm sandbox.
 Converts 25 of the 31 "must run unsandboxed" guard extensions to successful parsing (98/104 total ok).
 The remaining 6 depend on `Scratch.external.importModule/evalAndReturn` for async external CDN library loading,
 which cannot be faked.
+
+---
+
+## Architecture
+
+```
+src/
+  index.js          # public API (parseExtension) — backend-agnostic
+  normalize.js      # blockInfo normalization (pure JS, no backend dependency)
+  realms/
+    base.js         # shared: constants, SANDBOX_WEB_APIS script, shims, cross-platform SHA-256
+    auto.js         # auto-select: node:vm (Node) or iframe (browser)
+    node.js         # node:vm backend (isolated context, sync execution, vm timeout)
+    iframe.js       # browser iframe backend (sandboxed <iframe>, sync eval, same API)
+  vendor/
+    cast.js         # vendored from TurboWarp/scratch-vm (MPL-2.0)
+    color.js
+```
+
+**Backend selection** (automatic, transparent to callers):
+
+| Environment | Backend | Isolation | Sync execution | Timeout |
+| --- | --- | --- | --- | --- |
+| Node | `node:vm` | `vm.createContext(Object.create(null))` | ✅ `vm.runInContext()` | ✅ `timeout` option |
+| Browser | `<iframe sandbox="allow-scripts allow-same-origin">` | Independent global scope | ✅ `iframeWindow.eval()` | ⚠️ async only (sync `eval` cannot be interrupted) |
+
+Both backends expose the same interface (`runSource`, `waitForRegistration`, `callGetInfo`,
+`firstRegistered`, `cjsExports`, `translations`, `dispose`, etc.), so `index.js` is unchanged.
+
+**Browser backend details**:
+- `<iframe sandbox="allow-scripts allow-same-origin">` provides an independent global scope
+  (separate prototype chain, built-ins, etc.)
+- `allow-same-origin` enables direct `iframeWindow.eval()` (synchronous, like `vm.runInContext`)
+- `SANDBOX_WEB_APIS` + `Scratch` API are built inside the iframe via `eval()` — no host objects leak
+  (except `console`/timers, same as Node — see Security Statement)
+- `Cast` is serialized as JSON and rebuilt inside the iframe (no host object reference)
+- Known limitation: synchronous infinite loops in `getInfo()` cannot be interrupted (browser `eval`
+  has no timeout mechanism). Async `getInfo()` (returning a Promise) is handled via `withDeadline`.
 
 ---
 

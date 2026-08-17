@@ -1,13 +1,15 @@
 /**
- * scratch-sandbox 公共 API（ESM，Node >= 18）。
+ * scratch-sandbox 公共 API（ESM，Node >= 18 / 浏览器）。
  *
- * 从扩展 JS 源码提取积木元数据（blockInfo 快照），供 git-palette 渲染 .sb 文本。
+ * 从扩展 JS 源码提取积木元数据（blockInfo 快照），供 scratch-toolchain 渲染 .sb 文本。
  * 详见 README.md 与 scratch-sandbox-requirements.md。
+ *
+ * 后端自动选择：Node 用 node:vm，浏览器用 sandboxed iframe。
+ * 前端调用接口不变，仅内部实现差异。
  */
 
-import {createHash} from 'node:crypto';
-
-import {createSandbox} from './sandbox.js';
+import {sha256hex} from './realms/base.js';
+import {createRealm} from './realms/auto.js';
 import {normalizeExtensionInfo} from './normalize.js';
 
 const DEFAULT_TIMEOUT_MS = 5000;
@@ -30,11 +32,11 @@ const mkError = (phase, error) => {
     return {phase, message, stack};
 };
 
+const isNode = typeof process !== 'undefined' &&
+    process.versions && process.versions.node;
+
 /**
- * 沙箱异步错误安全网：扩展常以 async IIFE / Promise 链启动（如 async 顶层 await 加载
- * 依赖），其 rejection 会绕过 vm 同步执行窗口，成为宿主进程的 unhandledRejection /
- * uncaughtException。解析窗口内挂载全局监听，仅吞掉与本沙箱执行栈相关的错误
- * （转成 warning），与沙箱无关的错误按原样重新抛出。
+ * 沙箱异步错误安全网（仅 Node 环境）。
  */
 const guardState = {
     depth: 0,
@@ -52,27 +54,6 @@ const stackMentionsSandbox = (error, filenames) => {
     return false;
 };
 
-const attachAsyncGuard = (filenames, onEvent) => {
-    guardState.filenames = filenames;
-    guardState.onEvent = onEvent;
-    guardState.depth += 1;
-    if (guardState.depth === 1) {
-        process.on('unhandledRejection', guardStateEvents.unhandledRejection);
-        process.on('uncaughtException', guardStateEvents.uncaughtException);
-    }
-};
-
-const detachAsyncGuard = () => {
-    guardState.depth -= 1;
-    if (guardState.depth <= 0) {
-        guardState.depth = 0;
-        process.removeListener('unhandledRejection', guardStateEvents.unhandledRejection);
-        process.removeListener('uncaughtException', guardStateEvents.uncaughtException);
-        guardState.filenames = new Set();
-        guardState.onEvent = null;
-    }
-};
-
 const guardStateEvents = {
     unhandledRejection (reason) {
         if (stackMentionsSandbox(reason, guardState.filenames)) {
@@ -81,7 +62,6 @@ const guardStateEvents = {
             }
             return;
         }
-        // 与沙箱无关：恢复默认行为（Node 默认以 throw 模式崩溃）
         setImmediate(() => {
             throw (reason instanceof Error ? reason : new Error(String(reason)));
         });
@@ -99,9 +79,29 @@ const guardStateEvents = {
     }
 };
 
-/**
- * 等待 promise，带超时。resolve 为 {timedOut, value?, error?}。
- */
+const attachAsyncGuard = (filenames, onEvent) => {
+    if (!isNode) return;
+    guardState.filenames = filenames;
+    guardState.onEvent = onEvent;
+    guardState.depth += 1;
+    if (guardState.depth === 1) {
+        process.on('unhandledRejection', guardStateEvents.unhandledRejection);
+        process.on('uncaughtException', guardStateEvents.uncaughtException);
+    }
+};
+
+const detachAsyncGuard = () => {
+    if (!isNode) return;
+    guardState.depth -= 1;
+    if (guardState.depth <= 0) {
+        guardState.depth = 0;
+        process.removeListener('unhandledRejection', guardStateEvents.unhandledRejection);
+        process.removeListener('uncaughtException', guardStateEvents.uncaughtException);
+        guardState.filenames = new Set();
+        guardState.onEvent = null;
+    }
+};
+
 const withDeadline = (promise, ms) => new Promise(resolve => {
     const timer = setTimeout(() => resolve({timedOut: true}), Math.max(1, ms));
     Promise.resolve(promise).then(
@@ -125,11 +125,9 @@ const withDeadline = (promise, ms) => new Promise(resolve => {
  *   fetch: function|null 自定义 fetch；未提供且无缓存命中时 requireScript 报"网络已禁用"
  *   timeoutMs: number 总超时（默认 5000），从执行源码到 getInfo 完成
  *   allowDocument: boolean 是否注入最小 document stub（默认 false）
- *   unsandboxed: boolean 是否模拟 TW 的 unsandboxed 标志：Scratch.extensions.unsandboxed=true
- *      （默认 false）。仅影响该标志与后续按需 realm stub，不引入任何宿主 API。
+ *   unsandboxed: boolean 是否模拟 TW 的 unsandboxed 标志（默认 false）
  *   scratchVmVersion: string 预留（v1 恒为 'turbowarp'）
- * @returns {Promise<object>} ParseResult：{ok, extensionId, sha256, info,
- *   descriptor（§4 快照对象）, blockInfo（快照 blocks）, errors, warnings}
+ * @returns {Promise<object>} ParseResult
  */
 export async function parseExtension (source, options = {}) {
     const timeoutMs = typeof options.timeoutMs === 'number' ? Math.max(1, options.timeoutMs) : DEFAULT_TIMEOUT_MS;
@@ -144,7 +142,7 @@ export async function parseExtension (source, options = {}) {
         throw new TypeError('parseExtension: source 必须是字符串');
     }
 
-    const sha256 = createHash('sha256').update(source, 'utf8').digest('hex');
+    const sha256 = await sha256hex(source);
     const deadline = Date.now() + timeoutMs;
     const remaining = () => Math.max(1, deadline - Date.now());
 
@@ -152,9 +150,8 @@ export async function parseExtension (source, options = {}) {
     const errors = [];
     const onWarn = message => warnings.push(String(message));
 
-    const sandbox = createSandbox({cacheDir, fetchImpl, allowDocument, unsandboxed, onWarn, deadline});
+    const sandbox = await createRealm({cacheDir, fetchImpl, allowDocument, unsandboxed, onWarn, deadline});
 
-    // 沙箱异步代码（async IIFE 等的 rejection）安全网：只在本解析窗口内生效
     attachAsyncGuard(
         [url || 'scratch-sandbox-extension.js', 'scratch-sandbox-getInfo.js'],
         e => onWarn(`沙箱异步错误（已忽略）: ${e && e.message ? String(e.message) : String(e)}`)
@@ -175,7 +172,6 @@ export async function parseExtension (source, options = {}) {
         };
     };
 
-    // ---- 执行源码 ----
     try {
         sandbox.runSource(source, url);
     } catch (e) {
@@ -183,7 +179,6 @@ export async function parseExtension (source, options = {}) {
         if (errors.length > 0) return fail();
     }
 
-    // ---- 等待注册（含异步注册 / 延迟注册）----
     const registration = await withDeadline(sandbox.waitForRegistration(), remaining());
     if (registration.timedOut) {
         const legacy = sandbox.legacyPropertyNames();
@@ -211,7 +206,6 @@ export async function parseExtension (source, options = {}) {
         onWarn('Scratch.extensions.register 被多次调用，仅首个注册生效');
     }
 
-    // ---- resolve 异步注册的 descriptor ----
     if (descriptor && typeof descriptor.then === 'function') {
         const resolved = await withDeadline(descriptor, remaining());
         if (resolved.timedOut) {
@@ -225,7 +219,6 @@ export async function parseExtension (source, options = {}) {
         descriptor = resolved.value;
     }
 
-    // ---- 执行 getInfo() ----
     let info = null;
     if (errors.length === 0) {
         try {
@@ -261,7 +254,6 @@ export async function parseExtension (source, options = {}) {
     }
     if (errors.length > 0) return fail();
 
-    // ---- 全语言翻译：Scratch.translate.setup() 字典 ⊕ info.translations ----
     const captured = sandbox.translations();
     const infoTranslations = info.translations && typeof info.translations === 'object' ?
         info.translations :
@@ -274,7 +266,6 @@ export async function parseExtension (source, options = {}) {
         };
     }
 
-    // ---- 归一化 ----
     const normalized = normalizeExtensionInfo(info, {translations});
     for (const e of normalized.errors) {
         errors.push(e);
@@ -307,9 +298,6 @@ export async function parseExtension (source, options = {}) {
     };
 }
 
-/**
- * 从 ParseResult 提取 §4 快照对象（CLI 写入磁盘的稳定 JSON）。
- */
 export const toSnapshot = result => {
     const snapshot = {};
     for (const key of SNAPSHOT_KEYS) {
@@ -318,8 +306,5 @@ export const toSnapshot = result => {
     return snapshot;
 };
 
-/**
- * 快照 JSON 序列化（稳定：固定 key 顺序、2 空格缩进、末尾换行）。
- */
 export const serializeSnapshot = result =>
     `${JSON.stringify(toSnapshot(result), null, 2)}\n`;

@@ -17,7 +17,7 @@
  */
 
 /**
- * 对齐 vm `src/extension-support/block-type.js` 的常量值（沙箱侧由 sandbox.js 注入）。
+ * 对齐 vm `src/extension-support/block-type.js` 的常量值（沙箱侧由 realms/base.js 注入）。
  * 注意：spec 要求的公共常量不含 BUTTON/XML；此处仅用于归一化识别。
  */
 const BlockType = Object.freeze({

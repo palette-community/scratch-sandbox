@@ -2,7 +2,10 @@
 
 在沙箱中执行 Scratch/TurboWarp 扩展 JS 源码，提取积木元数据（blockInfo 快照），
 服务于 [scratch-toolchain](https://github.com/palette-community/scratch-toolchain) 的扩展高度
-`.sb` 文本渲染。零运行时依赖（仅使用 node:vm 等内建模块），Node >= 18，纯 ESM。
+`.sb` 文本渲染。零运行时依赖，Node >= 18 / 现代浏览器，纯 ESM。
+
+**双后端**：自动选择 `node:vm`（Node）或 sandboxed `<iframe>`（浏览器）——
+`parseExtension()` API 在两个环境中完全一致。
 
 **[English](README.md)** | 中文
 
@@ -184,6 +187,44 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
 
 将 31 个"must run unsandboxed"守卫扩展中的 25 个转为成功解析（加上原有 ok，总计 98/104）。
 剩余 6 个依赖 `Scratch.external.importModule/evalAndReturn` 异步加载外部 CDN 库，不可伪造。
+
+---
+
+## 架构
+
+```
+src/
+  index.js          # 公共 API (parseExtension) — 后端无关
+  normalize.js      # blockInfo 归一化（纯 JS，无后端依赖）
+  realms/
+    base.js         # 共享：常量、SANDBOX_WEB_APIS 脚本、shim、跨平台 SHA-256
+    auto.js         # 自动选择：node:vm (Node) 或 iframe (浏览器)
+    node.js         # node:vm 后端（隔离 context，同步执行，vm timeout）
+    iframe.js       # 浏览器 iframe 后端（sandboxed <iframe>，同步 eval，API 一致）
+  vendor/
+    cast.js         # vendored from TurboWarp/scratch-vm (MPL-2.0)
+    color.js
+```
+
+**后端选择**（自动，对调用方透明）：
+
+| 环境 | 后端 | 隔离 | 同步执行 | 超时中断 |
+| --- | --- | --- | --- | --- |
+| Node | `node:vm` | `vm.createContext(Object.create(null))` | ✅ `vm.runInContext()` | ✅ `timeout` |
+| 浏览器 | `<iframe sandbox="allow-scripts allow-same-origin">` | 独立 global scope | ✅ `iframeWindow.eval()` | ⚠️ 仅异步（同步 eval 无法中断） |
+
+两个后端暴露相同接口（`runSource`、`waitForRegistration`、`callGetInfo`、
+`firstRegistered`、`cjsExports`、`translations`、`dispose` 等），`index.js` 无需修改。
+
+**浏览器后端细节**：
+- `<iframe sandbox="allow-scripts allow-same-origin">` 提供独立 global scope
+  （独立原型链、内建对象等）
+- `allow-same-origin` 使宿主可直接 `iframeWindow.eval()` 同步执行（对齐 `vm.runInContext`）
+- `SANDBOX_WEB_APIS` + `Scratch` API 在 iframe 内通过 `eval()` 构建——无宿主对象泄漏
+  （`console`/计时器除外，同 Node——见安全声明）
+- `Cast` 序列化为 JSON 在 iframe 内重建（无宿主对象引用）
+- 已知限制：`getInfo()` 中的同步死循环无法中断（浏览器 `eval` 无超时机制）。
+  异步 `getInfo()`（返回 Promise）通过 `withDeadline` 处理。
 
 ---
 
