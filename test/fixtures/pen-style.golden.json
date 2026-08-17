@@ -218,7 +218,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "filter": [
+        "sprite"
+      ]
     },
     {
       "opcode": "penDown",
@@ -230,7 +233,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "filter": [
+        "sprite"
+      ]
     },
     {
       "opcode": "penUp",
@@ -242,7 +248,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "filter": [
+        "sprite"
+      ]
     },
     {
       "opcode": "setPenColorToColor",
@@ -260,7 +269,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "filter": [
+        "sprite"
+      ]
     },
     {
       "opcode": "changePenColorParamBy",
@@ -285,7 +297,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "filter": [
+        "sprite"
+      ]
     },
     {
       "opcode": "setPenColorParamTo",
@@ -310,7 +325,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "filter": [
+        "sprite"
+      ]
     },
     {
       "opcode": "setPenSizeTo",
@@ -328,7 +346,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "filter": [
+        "sprite"
+      ]
     },
     {
       "opcode": "setPenShadeToNumber",

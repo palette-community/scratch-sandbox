@@ -125,6 +125,54 @@ test('tw-i18n：translate.setup() 字典 → 每积木全语言翻译 textI18n',
     });
 });
 
+test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,flipRTL) / filter / isTerminal / disableMonitor / hideFromPalette', async () => {
+    const result = await parseExtension(fixture('tw-assorted-apis.js'), {url: goldenUrl('tw-assorted-apis')});
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.equal(result.extensionId, 'assortedapis');
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.warnings, []);
+    assert.deepEqual(hostCopy(result.descriptor), golden('tw-assorted-apis'));
+    const byOpcode = Object.fromEntries(result.descriptor.blocks.map(b => [b.opcode, b]));
+
+    // info 级字段（原样保留在 info）
+    assert.equal(result.descriptor.info.docsURI, 'https://docs.turbowarp.org/development/extensions/assorted-apis');
+    assert.equal(result.descriptor.info.color1, '#ff0000');
+    assert.equal(result.descriptor.info.color2, '#00ff00');
+    assert.equal(result.descriptor.info.color3, '#0000ff');
+    assert.ok(result.descriptor.info.menuIconURI.startsWith('data:image/svg+xml'));
+
+    // 积木级 blockIconURI：默认回退 info 级，其余可覆盖
+    const dango = result.descriptor.info.blockIconURI;
+    assert.equal(byOpcode.defaultIcon.blockIconURI, dango);
+    assert.ok(byOpcode.overriddenIcon.blockIconURI.startsWith('data:image/png'));
+    assert.notEqual(byOpcode.overriddenIcon.blockIconURI, dango);
+
+    // IMAGE 参数：dataURI 保留、flipRTL 布尔、普通 IMAGE 无 flipRTL
+    const img = byOpcode.inlineImage.args[0];
+    assert.equal(img.type, 'image');
+    assert.equal(img.name, 'IMAGE');
+    assert.equal(img.defaultValue, null);
+    assert.ok(img.dataURI.startsWith('data:image/png'));
+    assert.ok(!('flipRTL' in img));
+    const imgFlip = byOpcode.inlineImageFlip.args[0];
+    assert.ok(imgFlip.dataURI.startsWith('data:image/png'));
+    assert.equal(imgFlip.flipRTL, true);
+
+    // filter → 数组（sprite/stage）
+    assert.deepEqual(hostCopy(byOpcode.spritesOnly.filter), ['sprite']);
+    assert.deepEqual(hostCopy(byOpcode.stageOnly.filter), ['stage']);
+    assert.ok(!('filter' in byOpcode.defaultIcon));
+
+    // isTerminal / disableMonitor / hideFromPalette
+    assert.equal(byOpcode.terminalBlock.isTerminal, true);
+    assert.equal(byOpcode.monitorable.disableMonitor, false);
+    assert.equal(byOpcode.unmonitorable.disableMonitor, true);
+    assert.equal(byOpcode.hidden.hidden, true);
+
+    // '---' 分隔符：纯文本 .sb 无法表达，归一化时有意跳过（不产生 blocks 条目）
+    assert.ok(!result.descriptor.blocks.some(b => b.opcode === '---'));
+});
+
 test('无翻译字典时：不产生 textI18n 字段，translations 为空对象', async () => {
     const result = await parseExtension(fixture('pen-style.js'), {url: goldenUrl('pen-style')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));

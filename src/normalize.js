@@ -198,12 +198,19 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
         const converted = lineText.replace(/\[(.+?)]/g, (match, placeholder) => {
             const argInfo = (blockInfo.arguments && blockInfo.arguments[placeholder]) || {};
             if (argInfo.type === ArgumentType.IMAGE) {
-                // vm: field_image，无 defaultValue/field，但仍占一个参数位（编号）
-                args.push({
+                // vm: field_image，无 defaultValue，但保留 dataURI / flipRTL（对齐 TW assorted-apis）
+                const imageArg = {
                     name: placeholder,
                     type: schemaArgType(ArgumentType.IMAGE),
                     defaultValue: null
-                });
+                };
+                if (argInfo.dataURI !== undefined) {
+                    imageArg.dataURI = String(argInfo.dataURI);
+                }
+                if (argInfo.flipRTL) {
+                    imageArg.flipRTL = true;
+                }
+                args.push(imageArg);
                 return `%${args.length}`;
             }
             // vm: typeof defaultValue === 'undefined' ? null : maybeFormatMessage(...).toString()
@@ -290,6 +297,9 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations) => {
         disableMonitor: !!blockInfo.disableMonitor,
         hidden: !!blockInfo.hideFromPalette
     };
+    if (Array.isArray(blockInfo.filter) && blockInfo.filter.length > 0) {
+        entry.filter = blockInfo.filter;
+    }
     const textI18n = makeTextI18n(textLines, blockInfo, menus, translations);
     if (textI18n !== null) {
         entry.textI18n = textI18n;

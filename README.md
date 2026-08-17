@@ -101,7 +101,8 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
       "mutation": null,            // isDynamic blocks: <mutation blockInfo="..."/>
       "blockIconURI": "data:...",   // block-level fallback to info.blockIconURI
       "disableMonitor": false,
-      "hidden": false               // hideFromPalette
+      "hidden": false,              // hideFromPalette
+      "filter": ["sprite"]          // only present when [Scratch.TargetType.SPRITE/STAGE] declared (TW assorted-apis)
     }
     // plus label/button entries (opcode: null, args: [], prefix: null)
   ]
@@ -110,9 +111,13 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
 
 **Argument types** (schema lowercase): `string | number | boolean | angle | color | matrix | note | image`
 
+IMAGE args additionally carry `dataURI` (inline image data URI, omitted when undeclared) and
+`flipRTL` (`true` only). All other arg types expose only `name/type/defaultValue`.
+
 **Menu items**: static `[{text, value}]`; dynamic menus retain `items` as a function name string (`"getDynamicItems"`).
 
-> `getInfo()` fields like `translations`, `targetTypes`, `filter`, `hideFromPalette` are preserved as-is in `info`.
+> `getInfo()` fields like `translations`, `targetTypes`, `hideFromPalette` are preserved as-is in `info`;
+> block-level `filter` (`[Scratch.TargetType.SPRITE/STAGE]`) is normalized into `entry.filter` as an array.
 
 ---
 

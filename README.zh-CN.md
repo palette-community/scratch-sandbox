@@ -101,7 +101,8 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
       "mutation": null,            // isDynamic 积木为 <mutation blockInfo="..."/>
       "blockIconURI": "data:...",   // 积木级回退到 info.blockIconURI
       "disableMonitor": false,
-      "hidden": false               // hideFromPalette
+      "hidden": false,              // hideFromPalette
+      "filter": ["sprite"]          // 仅声明了 [sprite]/[stage] 的积木才出现（对齐 TW assorted-apis）
     }
     // 以及 label/button 条目（opcode: null, args: [], prefix: null）
   ]
@@ -110,9 +111,13 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
 
 **参数类型**（schema 小写）：`string | number | boolean | angle | color | matrix | note | image`
 
+IMAGE 参数附带：`dataURI`（内联图 data URI，未声明时省略）、`flipRTL`（RTL 镜像，
+`true` 才出现）。其余参数类型仅 `name/type/defaultValue`。
+
 **菜单位条目**：静态 `[{text, value}]`；动态菜单保留 `items` 为函数名字符串（`"getDynamicItems"`）。
 
-> `getInfo()` 的 `translations`、`targetTypes`、`filter`、`hideFromPalette` 等非积木字段原样保留在 `info`。
+> `getInfo()` 的 `translations`、`targetTypes`、`hideFromPalette` 等非积木字段原样保留在 `info`；
+> 积木级 `filter`（`[Scratch.TargetType.SPRITE/STAGE]`）归一化为 `entry.filter` 数组。
 
 ---
 
