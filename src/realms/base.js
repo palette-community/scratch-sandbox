@@ -501,17 +501,31 @@ const localStorage = Object.freeze({
 const __sbVmExports = {
     RenderedTarget: class RenderedTarget { constructor (...args) {} }
 };
-globalThis.navigator = navigator;
-globalThis.location = location;
-globalThis.localStorage = localStorage;
-globalThis.SpeechRecognition = SpeechRecognition;
-globalThis.webkitSpeechRecognition = SpeechRecognition;
-globalThis.MutationObserver = MutationObserver;
-globalThis.Image = Image;
-globalThis.Headers = Headers;
-globalThis.DOMParser = DOMParser;
-globalThis.__sbRuntimeCore = __sbRuntimeCore;
-globalThis.__sbRenderer = __sbRenderer;
-globalThis.__sbExtensionManager = __sbExtensionManager;
-globalThis.__sbVmExports = __sbVmExports;
+const __sbDefine = (key, value) => {
+    if (key in globalThis) {
+        try {
+            globalThis[key] = value;
+            return;
+        } catch (e) {}
+    }
+    Object.defineProperty(globalThis, key, {
+        value: value,
+        configurable: true,
+        writable: true,
+        enumerable: true
+    });
+};
+__sbDefine('navigator', navigator);
+__sbDefine('location', location);
+__sbDefine('localStorage', localStorage);
+__sbDefine('SpeechRecognition', SpeechRecognition);
+__sbDefine('webkitSpeechRecognition', SpeechRecognition);
+__sbDefine('MutationObserver', MutationObserver);
+__sbDefine('Image', Image);
+__sbDefine('Headers', Headers);
+__sbDefine('DOMParser', DOMParser);
+__sbDefine('__sbRuntimeCore', __sbRuntimeCore);
+__sbDefine('__sbRenderer', __sbRenderer);
+__sbDefine('__sbExtensionManager', __sbExtensionManager);
+__sbDefine('__sbVmExports', __sbVmExports);
 `;

@@ -30,6 +30,7 @@ import {
     SANDBOX_WEB_APIS,
     PREFIX
 } from './base.js';
+import Cast from '../vendor/cast.js';
 
 /**
  * 在 iframe 内构建完整的 Scratch API 环境（作为一段 JS 字符串在 iframe 内 eval）。
@@ -154,9 +155,24 @@ globalThis.Scratch = Scratch;
 globalThis.console = globalThis.__sbConsole;
 globalThis.module = moduleObj;
 globalThis.exports = moduleObj.exports;
-globalThis.global = globalThis;
-globalThis.self = globalThis;
-globalThis.window = globalThis;
+globalThis.__sandboxExtension = null;
+const __sbBindSelf = (key, value) => {
+    if (key in globalThis) {
+        try {
+            globalThis[key] = value;
+            return;
+        } catch (e) {}
+        try {
+            Object.defineProperty(globalThis, key, { value: value, configurable: true, writable: true });
+            return;
+        } catch (e) {}
+        return;
+    }
+    Object.defineProperty(globalThis, key, { value: value, configurable: true, writable: true });
+};
+__sbBindSelf('global', globalThis);
+__sbBindSelf('self', globalThis);
+__sbBindSelf('window', globalThis);
 globalThis.__sandboxExtension = null;
 ${options.allowDocument || options.unsandboxed ? 'globalThis.document = globalThis.__sbDocument;' : ''}
 `;
