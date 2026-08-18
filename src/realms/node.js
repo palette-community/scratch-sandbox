@@ -11,6 +11,7 @@ import path from 'node:path';
 import {
     ArgumentType,
     BlockType,
+    BlockShape,
     TargetType,
     makeTranslate,
     makeConsole,
@@ -237,6 +238,7 @@ export const createNodeRealm = options => {
     const Scratch = Object.freeze({
         ArgumentType,
         BlockType,
+        BlockShape,
         TargetType,
         Cast,
         extensions,

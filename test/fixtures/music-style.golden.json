@@ -218,7 +218,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "midiPlayDrumForBeats",
@@ -243,7 +246,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": true
+      "hidden": true,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "restForBeats",
@@ -261,7 +267,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "playNoteForBeats",
@@ -284,7 +293,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "setInstrument",
@@ -304,7 +316,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "midiSetInstrument",
@@ -322,7 +337,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": true
+      "hidden": true,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "setTempo",
@@ -340,7 +358,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "changeTempo",
@@ -358,7 +379,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "getTempo",
@@ -370,7 +394,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MiIvPjwvc3ZnPg==",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     }
   ]
 }

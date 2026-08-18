@@ -194,7 +194,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "clear",
@@ -206,7 +209,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "stamp",
@@ -219,6 +225,9 @@
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "filter": [
         "sprite"
       ]
@@ -234,6 +243,9 @@
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "filter": [
         "sprite"
       ]
@@ -249,6 +261,9 @@
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "filter": [
         "sprite"
       ]
@@ -270,6 +285,9 @@
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "filter": [
         "sprite"
       ]
@@ -298,6 +316,9 @@
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "filter": [
         "sprite"
       ]
@@ -326,6 +347,9 @@
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "filter": [
         "sprite"
       ]
@@ -347,6 +371,9 @@
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "filter": [
         "sprite"
       ]
@@ -367,7 +394,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": true
+      "hidden": true,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "changePenShadeBy",
@@ -385,7 +415,10 @@
       "mutation": null,
       "blockIconURI": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgdmlld0JveD0iMCAwIDQwIDQwIj48cGF0aCBkPSJNMjkuNDEgNi4xMXMtNC40NS0yLjM3OC04LjIwMiA1Ljc3MmMtMS43MzQgMy43NjYtNC4zNSAxLjU0Ni00LjM1IDEuNTQ2Ii8+PC9zdmc+",
       "disableMonitor": false,
-      "hidden": true
+      "hidden": true,
+      "color1": null,
+      "color2": null,
+      "color3": null
     }
   ]
 }

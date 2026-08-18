@@ -102,22 +102,31 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
       "blockIconURI": "data:...",   // 积木级回退到 info.blockIconURI
       "disableMonitor": false,
       "hidden": false,              // hideFromPalette
-      "filter": ["sprite"]          // 仅声明了 [sprite]/[stage] 的积木才出现（对齐 TW assorted-apis）
+      "filter": ["sprite"],         // 仅声明了 [sprite]/[stage] 的积木才出现（对齐 TW assorted-apis）
+      "color1": "#ff0000",          // 积木级回退 info.color1；未设置时为 null
+      "color2": "#00ff00",
+      "color3": "#0000ff",
+      "blockShape": "hexagonal",    // 仅声明 Scratch.BlockShape.HEXAGONAL/ROUND/SQUARE 时出现
+      "branchCount": 1,             // 仅 conditional/loop：vm 默认 1（blockInfo.branchCount || 1）
+      "branchIconURI": "media://repeat.svg", // 仅 conditional/loop 声明时；loop 未声明回退默认 repeat.svg
+      "allowDropAnywhere": true,    // 仅声明时出现
+      "extensions": ["mixin"]       // 仅声明 scratch-blocks mixin 列表时出现
     }
-    // 以及 label/button 条目（opcode: null, args: [], prefix: null）
+    // 以及 label/button 条目（opcode: null, args: [], prefix: null，同样含 color1/2/3）
   ]
 }
 ```
 
 **参数类型**（schema 小写）：`string | number | boolean | angle | color | matrix | note | image`
 
-IMAGE 参数附带：`dataURI`（内联图 data URI，未声明时省略）、`flipRTL`（RTL 镜像，
-`true` 才出现）。其余参数类型仅 `name/type/defaultValue`。
+IMAGE 参数附带：`dataURI`（内联图 data URI）、`alt`（替代文本）、`flipRTL`（RTL 镜像），
+未声明时对应字段省略。其余参数类型仅 `name/type/defaultValue`。
 
 **菜单位条目**：静态 `[{text, value}]`；动态菜单保留 `items` 为函数名字符串（`"getDynamicItems"`）。
 
 > `getInfo()` 的 `translations`、`targetTypes`、`hideFromPalette` 等非积木字段原样保留在 `info`；
-> 积木级 `filter`（`[Scratch.TargetType.SPRITE/STAGE]`）归一化为 `entry.filter` 数组。
+> 积木级 `filter`（`[Scratch.TargetType.SPRITE/STAGE]`）归一化为 `entry.filter` 数组；
+> 积木级 `blockShape` 值（`Scratch.BlockShape.*`，HEXAGONAL=1/ROUND=2/SQUARE=3）归一化为 schema 名称。
 
 ---
 

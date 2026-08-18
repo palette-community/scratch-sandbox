@@ -102,22 +102,33 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
       "blockIconURI": "data:...",   // block-level fallback to info.blockIconURI
       "disableMonitor": false,
       "hidden": false,              // hideFromPalette
-      "filter": ["sprite"]          // only present when [Scratch.TargetType.SPRITE/STAGE] declared (TW assorted-apis)
+      "filter": ["sprite"],         // only present when [Scratch.TargetType.SPRITE/STAGE] declared (TW assorted-apis)
+      "color1": "#ff0000",          // block-level fallback to info.color1; null when unset
+      "color2": "#00ff00",
+      "color3": "#0000ff",
+      "blockShape": "hexagonal",    // only when Scratch.BlockShape.HEXAGONAL/ROUND/SQUARE declared
+      "branchCount": 1,             // conditional/loop only: vm default 1 (blockInfo.branchCount || 1)
+      "branchIconURI": "media://repeat.svg", // declared on conditional/loop; loop falls back to default repeat.svg
+      "allowDropAnywhere": true,    // only when declared
+      "extensions": ["mixin"]       // only when scratch-blocks mixin list declared
     }
-    // plus label/button entries (opcode: null, args: [], prefix: null)
+    // plus label/button entries (opcode: null, args: [], prefix: null; also carry color1/2/3)
   ]
 }
 ```
 
 **Argument types** (schema lowercase): `string | number | boolean | angle | color | matrix | note | image`
 
-IMAGE args additionally carry `dataURI` (inline image data URI, omitted when undeclared) and
-`flipRTL` (`true` only). All other arg types expose only `name/type/defaultValue`.
+IMAGE args additionally carry `dataURI` (inline image data URI), `alt` (alternative text) and
+`flipRTL` (`true` only); fields are omitted when undeclared. All other arg types expose only
+`name/type/defaultValue`.
 
 **Menu items**: static `[{text, value}]`; dynamic menus retain `items` as a function name string (`"getDynamicItems"`).
 
 > `getInfo()` fields like `translations`, `targetTypes`, `hideFromPalette` are preserved as-is in `info`;
-> block-level `filter` (`[Scratch.TargetType.SPRITE/STAGE]`) is normalized into `entry.filter` as an array.
+> block-level `filter` (`[Scratch.TargetType.SPRITE/STAGE]`) is normalized into `entry.filter` as an array;
+> block `blockShape` values (`Scratch.BlockShape.*`, HEXAGONAL=1/ROUND=2/SQUARE=3) are normalized to the
+> schema names `hexagonal`/`round`/`square`.
 
 ---
 

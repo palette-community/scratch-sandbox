@@ -55,7 +55,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": true,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "stream",
@@ -73,7 +76,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     }
   ]
 }

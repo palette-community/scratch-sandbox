@@ -48,6 +48,25 @@ const ArgumentType = Object.freeze({
 });
 
 /**
+ * 对齐 TW `src/extension-support/tw-block-shape.js`：
+ * 枚举值 = ScratchBlocksConstants.OUTPUT_SHAPE_*（HEXAGONAL=1, ROUND=2, SQUARE=3）。
+ * vm 中 `blockInfo.blockShape` 原样赋给 blockJSON.outputShape，本快照输出规范化名称。
+ */
+const BlockShape = Object.freeze({
+    HEXAGONAL: 1,
+    ROUND: 2,
+    SQUARE: 3
+});
+
+/** blockShape 数值 → 快照 schema 名（'hexagonal'|'round'|'square'），未知值返回 null */
+const schemaBlockShape = value => {
+    if (value === BlockShape.HEXAGONAL) return 'hexagonal';
+    if (value === BlockShape.ROUND) return 'round';
+    if (value === BlockShape.SQUARE) return 'square';
+    return null;
+};
+
+/**
  * vm `_prepareBlockInfo` 的默认值（extension-manager.js）。
  */
 const DEFAULT_BLOCK_INFO = Object.freeze({
@@ -198,7 +217,7 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
         const converted = lineText.replace(/\[(.+?)]/g, (match, placeholder) => {
             const argInfo = (blockInfo.arguments && blockInfo.arguments[placeholder]) || {};
             if (argInfo.type === ArgumentType.IMAGE) {
-                // vm: field_image，无 defaultValue，但保留 dataURI / flipRTL（对齐 TW assorted-apis）
+                // vm: field_image，无 defaultValue，但保留 dataURI / flipRTL / alt（对齐 TW assorted-apis）
                 const imageArg = {
                     name: placeholder,
                     type: schemaArgType(ArgumentType.IMAGE),
@@ -206,6 +225,9 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
                 };
                 if (argInfo.dataURI !== undefined) {
                     imageArg.dataURI = String(argInfo.dataURI);
+                }
+                if (argInfo.alt !== undefined) {
+                    imageArg.alt = String(argInfo.alt);
                 }
                 if (argInfo.flipRTL) {
                     imageArg.flipRTL = true;
@@ -279,6 +301,10 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations) => {
 
     // vm: blockInfo.blockIconURI || categoryInfo.blockIconURI（category 即 info 顶层）
     const iconURI = blockInfo.blockIconURI || extensionInfo.blockIconURI || null;
+    // vm: blockInfo.colorX ?? categoryInfo.colorX（runtime.js `_convertBlockForScratchBlocks`）
+    const color1 = blockInfo.color1 ?? extensionInfo.color1 ?? null;
+    const color2 = blockInfo.color2 ?? extensionInfo.color2 ?? null;
+    const color3 = blockInfo.color3 ?? extensionInfo.color3 ?? null;
     // vm: 仅 isDynamic 积木生成 mutation（空字符串表示无）
     let mutation = null;
     if (blockInfo.isDynamic) {
@@ -295,10 +321,35 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations) => {
         mutation,
         blockIconURI: iconURI,
         disableMonitor: !!blockInfo.disableMonitor,
-        hidden: !!blockInfo.hideFromPalette
+        hidden: !!blockInfo.hideFromPalette,
+        color1,
+        color2,
+        color3
     };
     if (Array.isArray(blockInfo.filter) && blockInfo.filter.length > 0) {
         entry.filter = blockInfo.filter;
+    }
+    const blockShape = schemaBlockShape(blockInfo.blockShape);
+    if (blockShape !== null) {
+        entry.blockShape = blockShape;
+    }
+    // vm: CONDITIONAL/LOOP 分支插槽数，默认 1（blockInfo.branchCount || 1）
+    if (blockInfo.blockType === BlockType.CONDITIONAL || blockInfo.blockType === BlockType.LOOP) {
+        const branchCount = Number(blockInfo.branchCount);
+        entry.branchCount = (!Number.isNaN(branchCount) && branchCount !== 0) ? branchCount : 1;
+    }
+    // vm: LOOP 右下角图标，默认 media://repeat.svg
+    if (blockInfo.branchIconURI) {
+        entry.branchIconURI = String(blockInfo.branchIconURI);
+    } else if (blockInfo.blockType === BlockType.LOOP &&
+        !Object.prototype.hasOwnProperty.call(blockInfo, 'branchIconURI')) {
+        entry.branchIconURI = 'media://repeat.svg';
+    }
+    if (blockInfo.allowDropAnywhere) {
+        entry.allowDropAnywhere = true;
+    }
+    if (Array.isArray(blockInfo.extensions) && blockInfo.extensions.length > 0) {
+        entry.extensions = blockInfo.extensions;
     }
     const textI18n = makeTextI18n(textLines, blockInfo, menus, translations);
     if (textI18n !== null) {
@@ -307,7 +358,7 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations) => {
     return entry;
 };
 
-const labelOrButtonEntry = (blockType, blockInfo, translations) => {
+const labelOrButtonEntry = (blockType, blockInfo, extensionInfo, translations) => {
     const text = String(maybeFormatMessage(blockInfo.text, undefined) ?? '');
     const entry = {
         opcode: null,
@@ -319,7 +370,10 @@ const labelOrButtonEntry = (blockType, blockInfo, translations) => {
         mutation: null,
         blockIconURI: null,
         disableMonitor: false,
-        hidden: !!blockInfo.hideFromPalette
+        hidden: !!blockInfo.hideFromPalette,
+        color1: blockInfo.color1 ?? extensionInfo.color1 ?? null,
+        color2: blockInfo.color2 ?? extensionInfo.color2 ?? null,
+        color3: blockInfo.color3 ?? extensionInfo.color3 ?? null
     };
     if (hasTranslations(translations)) {
         entry.textI18n = makeTextI18n([blockInfo.text], {arguments: {}}, {}, translations);
@@ -379,11 +433,11 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
                 continue; // xml 积木：不入快照（README 说明）
             }
             if (blockInfo.blockType === BlockType.LABEL) {
-                blocks.push(labelOrButtonEntry('label', blockInfo, translations));
+                blocks.push(labelOrButtonEntry('label', blockInfo, extensionInfo, translations));
                 continue;
             }
             if (blockInfo.blockType === BlockType.BUTTON) {
-                blocks.push(labelOrButtonEntry('button', blockInfo, translations));
+                blocks.push(labelOrButtonEntry('button', blockInfo, extensionInfo, translations));
                 continue;
             }
             blocks.push(convertBlock(blockInfo, extensionInfo, menus, translations));

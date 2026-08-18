@@ -115,7 +115,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "setFill",
@@ -133,7 +136,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "rotateBy",
@@ -151,7 +157,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "ledRow",
@@ -169,7 +178,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "playTone",
@@ -187,7 +199,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "checkFlag",
@@ -205,7 +220,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "onSpriteMove",
@@ -223,7 +241,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "broadcastReceived",
@@ -241,7 +262,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "repeatTimes",
@@ -259,7 +283,12 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
+      "branchCount": 1,
+      "branchIconURI": "media://repeat.svg"
     }
   ]
 }

@@ -169,6 +169,52 @@ test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,fl
     assert.equal(byOpcode.unmonitorable.disableMonitor, true);
     assert.equal(byOpcode.hidden.hidden, true);
 
+    // blockShape：数值 → 快照 schema 名
+    assert.equal(byOpcode.hexShape.blockShape, 'hexagonal');
+    assert.equal(byOpcode.squareShape.blockShape, 'square');
+    assert.ok(!('blockShape' in byOpcode.defaultIcon));
+
+    // 积木级颜色：回退 info 级，积木覆盖生效
+    assert.equal(byOpcode.defaultIcon.color1, '#ff0000');
+    assert.equal(byOpcode.defaultIcon.color2, '#00ff00');
+    assert.equal(byOpcode.defaultIcon.color3, '#0000ff');
+    assert.equal(byOpcode.blockColors.color1, '#111111');
+    assert.equal(byOpcode.blockColors.color2, '#222222');
+    assert.equal(byOpcode.blockColors.color3, '#333333');
+
+    // branchCount：CONDITIONAL/LOOP 默认 1，多分支保留声明值
+    assert.equal(byOpcode.multiBranch.branchCount, 2);
+    assert.equal(byOpcode.loopRepeat.branchCount, 1);
+    assert.equal(byOpcode.conditional.branchCount, 1);
+    assert.ok(!('branchCount' in byOpcode.defaultIcon));
+
+    // branchIconURI：LOOP 默认 repeat.svg；自定义保留
+    assert.equal(byOpcode.multiBranch.branchIconURI, 'media://repeat.svg');
+    assert.equal(byOpcode.loopRepeat.branchIconURI, 'media://repeat.svg');
+    assert.ok(byOpcode.branchIcon.branchIconURI.startsWith('data:image/png'));
+    assert.ok(!('branchIconURI' in byOpcode.conditional));
+
+    // allowDropAnywhere
+    assert.equal(byOpcode.dropAnywhere.allowDropAnywhere, true);
+    assert.ok(!('allowDropAnywhere' in byOpcode.defaultIcon));
+
+    // extensions（scratch-blocks mixin 名列表）
+    assert.deepEqual(hostCopy(byOpcode.withMixin.extensions), ['scratch2_extension_placeholder_warning_mixin']);
+    assert.ok(!('extensions' in byOpcode.defaultIcon));
+
+    // IMAGE 参数 alt
+    assert.equal(byOpcode.imageAlt.args[0].alt, 'A dango');
+    assert.equal(byOpcode.imageAlt.args[0].flipRTL, true);
+    assert.ok(!('alt' in byOpcode.inlineImage.args[0]));
+
+    // label/button 条目：opcode null，颜色继承分类
+    const labels = result.descriptor.blocks.filter(b => b.opcode === null);
+    assert.equal(labels.length, 2);
+    assert.equal(labels[0].blockType, 'label');
+    assert.equal(labels[1].blockType, 'button');
+    assert.equal(labels[0].color1, '#ff0000');
+    assert.equal(labels[1].color1, '#ff0000');
+
     // '---' 分隔符：纯文本 .sb 无法表达，归一化时有意跳过（不产生 blocks 条目）
     assert.ok(!result.descriptor.blocks.some(b => b.opcode === '---'));
 });

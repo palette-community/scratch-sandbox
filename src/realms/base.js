@@ -39,6 +39,13 @@ export const TargetType = Object.freeze({
     STAGE: 'stage'
 });
 
+/** 对齐 TW `extension-support/tw-block-shape.js`（值 = ScratchBlocksConstants.OUTPUT_SHAPE_*） */
+export const BlockShape = Object.freeze({
+    HEXAGONAL: 1,
+    ROUND: 2,
+    SQUARE: 3
+});
+
 /**
  * en 直通 translate：行为对齐 vm `tw-l10n.js`（format-message 语义子集）。
  */

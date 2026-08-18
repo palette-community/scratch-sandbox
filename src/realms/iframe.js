@@ -20,6 +20,7 @@
 import {
     ArgumentType,
     BlockType,
+    BlockShape,
     TargetType,
     makeTranslate,
     makeConsole,
@@ -142,6 +143,7 @@ const moduleObj = {exports: {}};
 const Scratch = Object.freeze({
     ArgumentType: ${JSON.stringify(ArgumentType)},
     BlockType: ${JSON.stringify(BlockType)},
+    BlockShape: ${JSON.stringify(BlockShape)},
     TargetType: ${JSON.stringify(TargetType)},
     Cast: Object.freeze(${JSON.stringify(Object.assign({}, Cast))}),
     extensions: extensions,

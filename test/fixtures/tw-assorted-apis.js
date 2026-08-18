@@ -88,6 +88,82 @@
                         blockType: Scratch.BlockType.COMMAND,
                         isTerminal: true,
                         text: 'you can not connect under this!'
+                    },
+                    {
+                        opcode: 'hexShape',
+                        blockType: Scratch.BlockType.REPORTER,
+                        blockShape: Scratch.BlockShape.HEXAGONAL,
+                        text: 'hexagonal reporter'
+                    },
+                    {
+                        opcode: 'squareShape',
+                        blockType: Scratch.BlockType.BOOLEAN,
+                        blockShape: Scratch.BlockShape.SQUARE,
+                        text: 'square boolean'
+                    },
+                    {
+                        opcode: 'blockColors',
+                        blockType: Scratch.BlockType.COMMAND,
+                        color1: '#111111',
+                        color2: '#222222',
+                        color3: '#333333',
+                        text: 'block color override'
+                    },
+                    {
+                        opcode: 'multiBranch',
+                        blockType: Scratch.BlockType.LOOP,
+                        text: 'loop [X] times',
+                        branchCount: 2,
+                        arguments: {
+                            X: {type: Scratch.ArgumentType.NUMBER, defaultValue: 10}
+                        }
+                    },
+                    {
+                        opcode: 'loopRepeat',
+                        blockType: Scratch.BlockType.LOOP,
+                        text: 'loop with default icon'
+                    },
+                    {
+                        opcode: 'branchIcon',
+                        blockType: Scratch.BlockType.LOOP,
+                        branchIconURI: colorIcon,
+                        text: 'loop with custom branch icon'
+                    },
+                    {
+                        opcode: 'conditional',
+                        blockType: Scratch.BlockType.CONDITIONAL,
+                        text: 'if [X] then',
+                        arguments: {
+                            X: {type: Scratch.ArgumentType.BOOLEAN, defaultValue: false}
+                        }
+                    },
+                    {
+                        opcode: 'dropAnywhere',
+                        blockType: Scratch.BlockType.REPORTER,
+                        allowDropAnywhere: true,
+                        text: 'drop anywhere'
+                    },
+                    {
+                        opcode: 'withMixin',
+                        blockType: Scratch.BlockType.COMMAND,
+                        extensions: ['scratch2_extension_placeholder_warning_mixin'],
+                        text: 'with extensions mixin'
+                    },
+                    {
+                        opcode: 'imageAlt',
+                        blockType: Scratch.BlockType.REPORTER,
+                        text: 'pic [PIC]',
+                        arguments: {
+                            PIC: {type: Scratch.ArgumentType.IMAGE, dataURI: dangoIcon, alt: 'A dango', flipRTL: true}
+                        }
+                    },
+                    {
+                        blockType: Scratch.BlockType.LABEL,
+                        text: 'a label'
+                    },
+                    {
+                        blockType: Scratch.BlockType.BUTTON,
+                        text: {id: 'tw.blocks.openDocs', default: 'Open Documentation'}
                     }
                 ],
                 menus: {
@@ -112,6 +188,20 @@
         spritesOnly() {}
         stageOnly() {}
         terminalBlock() {}
+        hexShape() { return 0; }
+        squareShape() { return true; }
+        blockColors() {}
+        multiBranch(loop, times) {
+            for (let i = 0; i < times; i++) {
+                loop();
+            }
+        }
+        loopRepeat() {}
+        branchIcon() {}
+        conditional(cond) { if (cond) { return true; } }
+        dropAnywhere() { return 1; }
+        withMixin() {}
+        imageAlt() { return 'pic'; }
     }
     Scratch.extensions.register(new AssortedApisExample());
 })(Scratch);

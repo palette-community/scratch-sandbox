@@ -127,7 +127,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "which",
@@ -147,7 +150,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "compare",
@@ -170,7 +176,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "whenClicked",
@@ -190,7 +199,10 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null
     },
     {
       "opcode": "branch",
@@ -208,7 +220,11 @@
       "mutation": null,
       "blockIconURI": null,
       "disableMonitor": false,
-      "hidden": false
+      "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
+      "branchCount": 1
     }
   ]
 }

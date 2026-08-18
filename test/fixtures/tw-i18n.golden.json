@@ -119,6 +119,9 @@
       "blockIconURI": null,
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "textI18n": {
         "en": "hello",
         "zh-cn": "你好",
@@ -136,6 +139,9 @@
       "blockIconURI": null,
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "textI18n": {
         "en": "when flag clicked",
         "zh-cn": "当旗帜被点击",
@@ -153,6 +159,9 @@
       "blockIconURI": null,
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "textI18n": {
         "en": "plain text",
         "zh-cn": "plain text",
@@ -176,6 +185,9 @@
       "blockIconURI": null,
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "textI18n": {
         "en": "move %1 steps",
         "zh-cn": "移动 %1 步",
@@ -201,6 +213,9 @@
       "blockIconURI": null,
       "disableMonitor": false,
       "hidden": false,
+      "color1": null,
+      "color2": null,
+      "color3": null,
       "textI18n": {
         "en": "point towards %1",
         "zh-cn": "point towards %1",
