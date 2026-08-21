@@ -29,7 +29,8 @@ export const createNodeRealm = options => {
         allowDocument,
         unsandboxed,
         onWarn,
-        deadline
+        deadline,
+        locale
     } = options;
 
     const remaining = () => Math.max(1, deadline - Date.now());
@@ -234,7 +235,7 @@ export const createNodeRealm = options => {
 
     const translate = makeTranslate(dict => {
         state.translations = dict;
-    });
+    }, locale);
     const Scratch = Object.freeze({
         ArgumentType,
         BlockType,
@@ -310,6 +311,9 @@ export const createNodeRealm = options => {
         },
         translations () {
             return JSON.parse(JSON.stringify(state.translations));
+        },
+        translatedMessages () {
+            return translate.getResolvedMessages();
         },
         cjsExports () {
             const moduleObj = context.module;

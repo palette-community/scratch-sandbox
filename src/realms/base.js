@@ -48,23 +48,32 @@ export const BlockShape = Object.freeze({
 
 /**
  * en 直通 translate：行为对齐 vm `tw-l10n.js`（format-message 语义子集）。
+ * @param {function} record 捕获到翻译字典时回调（快照侧记录到 state.translations）
+ * @param {string} [initialLocale='en'] 初始活动语言；由 parseExtension 的 locale 选项驱动
  */
-export const makeTranslate = record => {
+export const makeTranslate = (record, initialLocale = 'en') => {
     let storedTranslations = {};
-    const getLocale = () => 'en';
+    let currentLocale = initialLocale;
+    // 活动语言下，已解析文本 → 原始 {id, default} 的映射（用于恢复被 Scratch.translate() 提前解析成字符串的 text）
+    const resolvedIndex = new Map();
+    const getLocale = () => currentLocale;
     const translate = (message, args) => {
         let defaultText;
+        let id = null;
         if (message && typeof message === 'object') {
             defaultText = message.default;
+            if (message.id) {
+                id = String(message.id);
+            }
         } else if (typeof message === 'string') {
             defaultText = message;
         } else {
             throw new Error('unsupported data type in translate()');
         }
         defaultText = String(defaultText ?? '');
-        const id = (message && typeof message === 'object' && message.id) ?
-            String(message.id) :
-            `_${defaultText}`;
+        if (id === null) {
+            id = `_${defaultText}`;
+        }
         const localeMessages = storedTranslations[getLocale()];
         let text = defaultText;
         if (localeMessages && Object.prototype.hasOwnProperty.call(localeMessages, id)) {
@@ -74,19 +83,42 @@ export const makeTranslate = record => {
             text = text.replace(/\{([^{}]+)\}/g, (match, key) =>
                 Object.prototype.hasOwnProperty.call(args, key) ? String(args[key]) : match);
         }
+        // 记录 活动语言 → (解析文本 → 原始消息)，供快照侧恢复 textI18n
+        if (message && typeof message === 'object' && message.id && message.default !== undefined) {
+            if (!resolvedIndex.has(currentLocale)) {
+                resolvedIndex.set(currentLocale, new Map());
+            }
+            resolvedIndex.get(currentLocale).set(text, {id: String(message.id), default: String(message.default)});
+        }
         return text;
     };
     translate.setup = newTranslations => {
         if (newTranslations && typeof newTranslations === 'object') {
-            storedTranslations = newTranslations;
+            if (typeof newTranslations.locale === 'string' && newTranslations.messages && typeof newTranslations.messages === 'object') {
+                // 官方 TurboWarp tw-l10n.js 格式：{locale, messages}
+                // 合并进该 locale 的目录，但不改变活动语言（活动语言由 parse 的 locale 选项控制）
+                const locale = newTranslations.locale;
+                const prev = (storedTranslations[locale] && typeof storedTranslations[locale] === 'object') ?
+                    storedTranslations[locale] : {};
+                storedTranslations[locale] = Object.assign({}, prev, newTranslations.messages);
+            } else {
+                // 全字典格式：{'zh-cn': {...}, 'en': {...}}
+                storedTranslations = newTranslations;
+            }
         }
         record(storedTranslations);
+        return translate;
     };
     Object.defineProperty(translate, 'language', {
         configurable: true,
         enumerable: true,
-        get: getLocale
+        get: getLocale,
+        set: locale => { currentLocale = String(locale); }
     });
+    translate.getResolvedMessages = () => {
+        const map = resolvedIndex.get(currentLocale);
+        return map ? Object.fromEntries(map) : {};
+    };
     return Object.freeze(translate);
 };
 

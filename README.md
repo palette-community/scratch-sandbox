@@ -40,7 +40,8 @@ const result = await parseExtension(sourceString, {
     fetch: null,        // custom fetch (optional; absolute URLs fail with "network disabled" without it)
     timeoutMs: 5000,    // total timeout (source execution → getInfo completion)
     allowDocument: false, // inject a minimal document stub (rarely needed)
-    unsandboxed: false  // simulate TW unsandboxed flag + realm-local stubs (see below)
+    unsandboxed: false, // simulate TW unsandboxed flag + realm-local stubs (see below)
+    locale: 'en'        // active locale for Scratch.translate(): controls block `text` language; textI18n always carries all captured languages
 });
 ```
 
@@ -53,6 +54,7 @@ const result = await parseExtension(sourceString, {
 | `sha256` | Source SHA-256 (hex) |
 | `scratchVmVersion` | Aligned VM version identifier (default `'turbowarp'`) |
 | `info` | Raw `getInfo()` return value (descriptor original) |
+| `translations` | Captured translation catalogs `{locale: {id: text}}` (from `Scratch.translate.setup()`) |
 | `descriptor` | [Snapshot object](#snapshot-schema-formatversion-1) (contains `formatVersion`, `lockSha256`, `blocks`, etc.) |
 | `blockInfo` | The `blocks` array within the snapshot (i.e. `descriptor.blocks`) |
 | `errors` | `[{phase, message, stack?}]`; `phase` ∈ `exec` \| `getInfo` \| `normalize` |
@@ -134,11 +136,20 @@ IMAGE args additionally carry `dataURI` (inline image data URI), `alt` (alternat
 
 ## Localization (textI18n / translations)
 
-- Calling `Scratch.translate.setup({locale, messages})` inside an extension captures a `{locale: {id: text}}`
-  dictionary (aligned with TurboWarp vm `tw-l10n.js` semantics: whole-replacement, `_`+default as id,
-  missing id falls back to default, `missingTranslation:ignore` fallback, en passthrough without `{}` formatting).
+- Calling `Scratch.translate.setup({locale, messages})` (official TurboWarp `tw-l10n.js` format) **or**
+  `Scratch.translate.setup({'zh-cn': {...}, 'en': {...}})` (full-dict format) inside an extension captures a
+  `{locale: {id: text}}` dictionary. Both formats are supported; the `{locale, messages}` form merges into that
+  locale's catalog without changing the active language.
+- `Scratch.translate()` is locale-aware. `getLocale()` is no longer hardcoded to `'en'`; the active locale is
+  driven by the `locale` option of `parseExtension` (default `'en'`). `Scratch.translate.language` is a
+  get/set property reflecting the active locale.
+- Blocks whose `text` is produced by `Scratch.translate({id, default})` (a resolved string) still get a correct
+  `textI18n`: the sandbox records the resolved-text → `{id, default}` mapping and recovers it during normalization.
 - Each block/menu item's `textI18n = {locale: text}`: always includes `'en'` (matching the main `text`),
-  plus captured locales. The main `text` field always retains the English original; translations appear only in `textI18n`.
+  plus captured locales.
+- The main `text` field reflects the **active locale** (the `locale` option): with `locale: 'zh-cn'` the
+  `text` is Chinese, with the default `'en'` it is English. `textI18n` always carries every captured language,
+  so consumers can register per-language commands from `textI18n[lang]` regardless of the active locale.
 - The `%1..%N` placeholder count must match the main text for each locale, otherwise that locale falls back
   to English (validated by `convertLinesToEntry`).
 - Top-level `translations` is the merged dictionary: `captured ⊕ getInfo().translations` (per-locale merge,

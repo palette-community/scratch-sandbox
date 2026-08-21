@@ -104,20 +104,25 @@ const hasTranslations = translations =>
     translations !== null && translations !== undefined &&
     typeof translations === 'object' && Object.keys(translations).length > 0;
 
-const localeText = (maybeMessage, locale, translations) => {
-    if (maybeMessage && typeof maybeMessage === 'object' &&
-        maybeMessage.id && maybeMessage.default !== undefined) {
+const localeText = (maybeMessage, locale, translations, recover) => {
+    let message = maybeMessage;
+    // 恢复被 Scratch.translate() 提前解析成字符串的 text：用活动语言解析文本反查 {id, default}
+    if (typeof maybeMessage === 'string' && recover && Object.prototype.hasOwnProperty.call(recover, maybeMessage)) {
+        message = recover[maybeMessage];
+    }
+    if (message && typeof message === 'object' &&
+        message.id && message.default !== undefined) {
         const localeMessages = translations[locale];
-        if (localeMessages && Object.prototype.hasOwnProperty.call(localeMessages, maybeMessage.id)) {
-            return String(localeMessages[maybeMessage.id]);
+        if (localeMessages && Object.prototype.hasOwnProperty.call(localeMessages, message.id)) {
+            return String(localeMessages[message.id]);
         }
-        return maybeFormatMessage(maybeMessage, undefined);
+        return maybeFormatMessage(message, undefined);
     }
     return maybeFormatMessage(maybeMessage, undefined);
 };
 
-const resolveLines = (textLines, translations, locale) =>
-    textLines.map(line => localeText(line, locale, translations));
+const resolveLines = (textLines, translations, locale, recover) =>
+    textLines.map(line => localeText(line, locale, translations, recover));
 
 /**
  * vm 内部 blockType 名 → 快照 schema 名（§4: hat|command|reporter|boolean|conditional|loop|event|label）。
@@ -139,7 +144,7 @@ const schemaArgType = type => {
  * 对齐 vm `_prepareMenuInfo`：短格式（无 items 键）归一化为 {items}；items 为函数名字符串时保持原样。
  * 非空翻译字典时，为 {text, value} 形式的条目附加 textI18n（全语言）。
  */
-const prepareMenus = (menus, translations) => {
+const prepareMenus = (menus, translations, recover) => {
     const result = {};
     const names = Object.getOwnPropertyNames(menus);
     for (const name of names) {
@@ -154,7 +159,7 @@ const prepareMenus = (menus, translations) => {
                 ...menuInfo,
                 items: menuInfo.items.map(item => {
                     if (item && typeof item === 'object' && 'text' in item) {
-                        const i18n = makeTextI18n([item.text], {arguments: {}}, {}, translations);
+                        const i18n = makeTextI18n([item.text], {arguments: {}}, {}, translations, recover);
                         return i18n === null ? item : {...item, textI18n: i18n};
                     }
                     return item;
@@ -270,14 +275,14 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
  * 全语言翻译 = {'en', ...字典语言} → 该语言下的转换后块文本。
  * 占位符是结构性的，各语言 [X] 转换一致 → %N 编号与主 text/args 严格对齐。
  */
-const makeTextI18n = (textLines, blockInfo, menus, translations) => {
+const makeTextI18n = (textLines, blockInfo, menus, translations, recover) => {
     if (!hasTranslations(translations)) {
         return null;
     }
     const locales = new Set(['en', ...Object.keys(translations)]);
     const i18n = {};
     for (const locale of locales) {
-        const resolved = resolveLines(textLines, translations, locale);
+        const resolved = resolveLines(textLines, translations, locale, recover);
         i18n[locale] = convertLinesToEntry(resolved, blockInfo, menus).text;
     }
     return i18n;
@@ -287,7 +292,7 @@ const makeTextI18n = (textLines, blockInfo, menus, translations) => {
  * 对齐 vm `_convertBlockForScratchBlocks` + `_convertPlaceholders` 的参数/文本归一化。
  * 差异见文件头注释（编号连续化、文字行 '\\n' 连接）。
  */
-const convertBlock = (blockInfo, extensionInfo, menus, translations) => {
+const convertBlock = (blockInfo, extensionInfo, menus, translations, recover, locale) => {
     const blockType = schemaBlockType(blockInfo.blockType);
     const isHatOrEvent = blockInfo.blockType === BlockType.HAT || blockInfo.blockType === BlockType.EVENT;
 
@@ -296,7 +301,7 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations) => {
     }
 
     const textLines = Array.isArray(blockInfo.text) ? blockInfo.text : [blockInfo.text];
-    const resolved = resolveLines(textLines, translations, 'en');
+    const resolved = resolveLines(textLines, translations, locale, recover);
     const {text, args} = convertLinesToEntry(resolved, blockInfo, menus);
 
     // vm: blockInfo.blockIconURI || categoryInfo.blockIconURI（category 即 info 顶层）
@@ -351,15 +356,15 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations) => {
     if (Array.isArray(blockInfo.extensions) && blockInfo.extensions.length > 0) {
         entry.extensions = blockInfo.extensions;
     }
-    const textI18n = makeTextI18n(textLines, blockInfo, menus, translations);
+    const textI18n = makeTextI18n(textLines, blockInfo, menus, translations, recover);
     if (textI18n !== null) {
         entry.textI18n = textI18n;
     }
     return entry;
 };
 
-const labelOrButtonEntry = (blockType, blockInfo, extensionInfo, translations) => {
-    const text = String(maybeFormatMessage(blockInfo.text, undefined) ?? '');
+const labelOrButtonEntry = (blockType, blockInfo, extensionInfo, translations, recover, locale) => {
+    const text = String(localeText(blockInfo.text, locale, translations, recover) ?? '');
     const entry = {
         opcode: null,
         blockType,
@@ -376,7 +381,7 @@ const labelOrButtonEntry = (blockType, blockInfo, extensionInfo, translations) =
         color3: blockInfo.color3 ?? extensionInfo.color3 ?? null
     };
     if (hasTranslations(translations)) {
-        entry.textI18n = makeTextI18n([blockInfo.text], {arguments: {}}, {}, translations);
+        entry.textI18n = makeTextI18n([blockInfo.text], {arguments: {}}, {}, translations, recover);
     }
     return entry;
 };
@@ -391,6 +396,8 @@ const labelOrButtonEntry = (blockType, blockInfo, extensionInfo, translations) =
  */
 export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
     const translations = options.translations ?? null;
+    const recover = options.recover ?? null;
+    const locale = options.locale ?? 'en';
     const errors = [];
 
     if (!extensionInfo || typeof extensionInfo !== 'object') {
@@ -412,7 +419,7 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
 
     let menus;
     try {
-        menus = prepareMenus(extensionInfo.menus || {}, translations);
+        menus = prepareMenus(extensionInfo.menus || {}, translations, recover);
     } catch (e) {
         errors.push({
             phase: 'normalize',
@@ -433,14 +440,14 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
                 continue; // xml 积木：不入快照（README 说明）
             }
             if (blockInfo.blockType === BlockType.LABEL) {
-                blocks.push(labelOrButtonEntry('label', blockInfo, extensionInfo, translations));
+                blocks.push(labelOrButtonEntry('label', blockInfo, extensionInfo, translations, recover, locale));
                 continue;
             }
             if (blockInfo.blockType === BlockType.BUTTON) {
-                blocks.push(labelOrButtonEntry('button', blockInfo, extensionInfo, translations));
+                blocks.push(labelOrButtonEntry('button', blockInfo, extensionInfo, translations, recover, locale));
                 continue;
             }
-            blocks.push(convertBlock(blockInfo, extensionInfo, menus, translations));
+            blocks.push(convertBlock(blockInfo, extensionInfo, menus, translations, recover, locale));
         } catch (e) {
             const opcode = blockInfo && blockInfo.opcode ? `（${blockInfo.opcode}）` : '';
             errors.push({

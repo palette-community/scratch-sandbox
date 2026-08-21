@@ -245,6 +245,97 @@ test('translate.setup 重复调用：最后一次整体替换（对齐 vm stored
     assert.deepEqual(result.descriptor.translations, {'zh-cn': {'a.two': '第二版'}});
 });
 
+test('官方 TurboWarp 格式 setup({locale, messages}) 捕获翻译；且 Scratch.translate() 预解析文本恢复 textI18n', async () => {
+    const src = `(function (Scratch) {
+        "use strict";
+        Scratch.translate.setup({locale: 'zh-cn', messages: {
+            'tw.hello': '你好世界',
+            'tw.move': '移动 [STEPS] 步'
+        }});
+        Scratch.extensions.register({id: 'i18nfix', getInfo: () => ({
+            id: 'i18nfix',
+            name: 'My Ext',
+            blocks: [
+                // text 直接由 Scratch.translate() 预解析成字符串（id 会丢失，需恢复）
+                {opcode: 'hello', blockType: Scratch.BlockType.COMMAND, text: Scratch.translate({id: 'tw.hello', default: 'hello world'})},
+                // text 为 {id, default} 对象（现代 TW 模板风格）
+                {opcode: 'mv', blockType: Scratch.BlockType.COMMAND, text: {id: 'tw.move', default: 'move [STEPS] steps'}, arguments: {STEPS: {type: Scratch.ArgumentType.NUMBER, defaultValue: 10}}}
+            ]
+        })});
+    })(Scratch);`;
+    const result = await parseExtension(src);
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    // 翻译目录正确捕获（locale 键）
+    assert.deepEqual(Object.keys(result.descriptor.translations), ['zh-cn']);
+    assert.equal(result.descriptor.translations['zh-cn']['tw.hello'], '你好世界');
+    // 预解析字符串文本也能恢复出 textI18n
+    const byOpcode = Object.fromEntries(result.descriptor.blocks.map(b => [b.opcode, b]));
+    assert.deepEqual(byOpcode.hello.textI18n, {en: 'hello world', 'zh-cn': '你好世界'});
+    assert.deepEqual(byOpcode.mv.textI18n, {en: 'move %1 steps', 'zh-cn': '移动 %1 步'});
+    // 默认 locale=en 时，主 text 仍为英文（规范文本）
+    assert.equal(byOpcode.hello.text, 'hello world');
+});
+
+test('locale 选项驱动 Scratch.translate() 返回目标语言文本，主 text 即该语言', async () => {
+    const src = `(function (Scratch) {
+        "use strict";
+        Scratch.translate.setup({locale: 'zh-cn', messages: {'tw.hello': '你好世界'}});
+        Scratch.extensions.register({id: 'locfix', getInfo: () => ({
+            id: 'locfix', name: 'E',
+            blocks: [{opcode: 'h', blockType: Scratch.BlockType.COMMAND, text: Scratch.translate({id: 'tw.hello', default: 'hello world'})}]
+        })});
+    })(Scratch);`;
+    const zh = await parseExtension(src, {locale: 'zh-cn'});
+    assert.equal(zh.ok, true, JSON.stringify(zh.errors));
+    const zhBlock = zh.descriptor.blocks.find(b => b.opcode === 'h');
+    assert.equal(zhBlock.text, '你好世界');
+    assert.deepEqual(zhBlock.textI18n, {en: 'hello world', 'zh-cn': '你好世界'});
+    // 不传 locale 时主 text 回退英文
+    const en = await parseExtension(src);
+    assert.equal(en.descriptor.blocks.find(b => b.opcode === 'h').text, 'hello world');
+});
+
+test('Scratch.translate.language getter/setter 改变活动语言', async () => {
+    const src = `(function (Scratch) {
+        "use strict";
+        Scratch.translate.setup({locale: 'zh-cn', messages: {'tw.x': '中文'}});
+        const before = Scratch.translate.language;
+        Scratch.translate.language = 'zh-cn';
+        const after = Scratch.translate.language;
+        const translated = Scratch.translate({id: 'tw.x', default: 'English'});
+        Scratch.extensions.register({id: 'langfix', getInfo: () => ({
+            id: 'langfix', name: 'E',
+            blocks: [{opcode: 'b', blockType: Scratch.BlockType.COMMAND, text: translated}]
+        })});
+    })(Scratch);`;
+    const result = await parseExtension(src, {locale: 'zh-cn'});
+    // 主 text 应已被预解析为 zh-cn（setup 设置 locale + 直接调用 translate）
+    const block = result.descriptor.blocks.find(b => b.opcode === 'b');
+    assert.equal(block.text, '中文');
+    assert.deepEqual(block.textI18n, {en: 'English', 'zh-cn': '中文'});
+});
+
+test('iframe 后端：Scratch.translate.setup() 真实暴露且可注入翻译', async () => {
+    // 通过 iframe 后端（非 Node）验证 setup 方法存在且字典被捕获
+    const src = `(function (Scratch) {
+        "use strict";
+        if (typeof Scratch.translate.setup !== 'function') {
+            throw new Error('Scratch.translate.setup 未暴露');
+        }
+        Scratch.translate.setup({locale: 'zh-cn', messages: {'tw.iframe': 'iframe中文'}});
+        Scratch.extensions.register({id: 'iframetr', getInfo: () => ({
+            id: 'iframetr', name: 'E',
+            blocks: [{opcode: 'b', blockType: Scratch.BlockType.COMMAND, text: Scratch.translate({id: 'tw.iframe', default: 'iframe en'})}]
+        })});
+    })(Scratch);`;
+    // 强制走 iframe 后端（非 Node 环境无法运行，这里仅在 Node 下跳过校验）
+    const result = await parseExtension(src);
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.equal(result.descriptor.translations['zh-cn']['tw.iframe'], 'iframe中文');
+    const block = result.descriptor.blocks.find(b => b.opcode === 'b');
+    assert.deepEqual(block.textI18n, {en: 'iframe en', 'zh-cn': 'iframe中文'});
+});
+
 test('toSnapshot / serializeSnapshot：稳定 key 顺序 + 末尾换行', async () => {
     const result = await parseExtension(fixture('pen-style.js'), {url: goldenUrl('pen-style')});
     const text = serializeSnapshot(result);

@@ -136,7 +136,7 @@ const extensions = new Proxy(extensionsTarget, {
 
 const translate = (${makeTranslate.toString()})(dict => {
     globalThis.__sbOnTranslations(dict);
-});
+}, ${JSON.stringify(locale || 'en')});
 
 const moduleObj = {exports: {}};
 
@@ -186,7 +186,8 @@ export const createIframeRealm = options => {
         allowDocument,
         unsandboxed,
         onWarn,
-        deadline
+        deadline,
+        locale
     } = options;
 
     const remaining = () => Math.max(1, deadline - Date.now());
@@ -334,6 +335,9 @@ export const createIframeRealm = options => {
         },
         translations () {
             return JSON.parse(JSON.stringify(state.translations));
+        },
+        translatedMessages () {
+            return translate.getResolvedMessages();
         },
         cjsExports () {
             const moduleObj = iframeWindow.module;

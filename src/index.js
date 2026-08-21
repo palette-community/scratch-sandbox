@@ -126,8 +126,9 @@ const withDeadline = (promise, ms) => new Promise(resolve => {
  *   timeoutMs: number 总超时（默认 5000），从执行源码到 getInfo 完成
  *   allowDocument: boolean 是否注入最小 document stub（默认 false）
  *   unsandboxed: boolean 是否模拟 TW 的 unsandboxed 标志（默认 false）
+ *   locale: string 活动语言（默认 'en'），驱动 Scratch.translate() 返回的语言与快照主 text；textI18n 始终携带所有已捕获语言
  *   scratchVmVersion: string 预留（v1 恒为 'turbowarp'）
- * @returns {Promise<object>} ParseResult
+ * @returns {Promise<object>} ParseResult（含 translations：Scratch.translate.setup() 捕获的 {locale:{id:text}} 字典）
  */
 export async function parseExtension (source, options = {}) {
     const timeoutMs = typeof options.timeoutMs === 'number' ? Math.max(1, options.timeoutMs) : DEFAULT_TIMEOUT_MS;
@@ -136,6 +137,7 @@ export async function parseExtension (source, options = {}) {
     const fetchImpl = options.fetch ?? null;
     const allowDocument = options.allowDocument ?? false;
     const unsandboxed = options.unsandboxed ?? false;
+    const locale = options.locale ?? 'en';
     const scratchVmVersion = options.scratchVmVersion ?? 'turbowarp';
 
     if (typeof source !== 'string') {
@@ -150,7 +152,7 @@ export async function parseExtension (source, options = {}) {
     const errors = [];
     const onWarn = message => warnings.push(String(message));
 
-    const sandbox = await createRealm({cacheDir, fetchImpl, allowDocument, unsandboxed, onWarn, deadline});
+    const sandbox = await createRealm({cacheDir, fetchImpl, allowDocument, unsandboxed, onWarn, deadline, locale});
 
     attachAsyncGuard(
         [url || 'scratch-sandbox-extension.js', 'scratch-sandbox-getInfo.js'],
@@ -255,6 +257,7 @@ export async function parseExtension (source, options = {}) {
     if (errors.length > 0) return fail();
 
     const captured = sandbox.translations();
+    const recovered = sandbox.translatedMessages();
     const infoTranslations = info.translations && typeof info.translations === 'object' ?
         info.translations :
         {};
@@ -266,7 +269,7 @@ export async function parseExtension (source, options = {}) {
         };
     }
 
-    const normalized = normalizeExtensionInfo(info, {translations});
+    const normalized = normalizeExtensionInfo(info, {translations, recover: recovered, locale});
     for (const e of normalized.errors) {
         errors.push(e);
     }

@@ -40,7 +40,8 @@ const result = await parseExtension(sourceString, {
     fetch: null,        // 自定义 fetch（可选；不提供时绝对 URL 加载报"网络已禁用"）
     timeoutMs: 5000,    // 总超时（执行源码 → getInfo 完成）
     allowDocument: false, // 是否注入最小 document stub（极少扩展需要）
-    unsandboxed: false  // 模拟 TW unsandboxed 标志 + realm 本地 stub（见下文）
+    unsandboxed: false, // 模拟 TW unsandboxed 标志 + realm 本地 stub（见下文）
+    locale: 'en'        // Scratch.translate() 的活动语言：决定主 text 语言；textI18n 始终携带所有已捕获语言
 });
 ```
 
@@ -53,6 +54,7 @@ const result = await parseExtension(sourceString, {
 | `sha256` | 源码 SHA-256（hex） |
 | `scratchVmVersion` | 对齐的 VM 版本标识（默认 `'turbowarp'`） |
 | `info` | `getInfo()` 原始返回值（descriptor 原文） |
+| `translations` | 捕获的翻译目录 `{locale: {id: text}}`（来自 `Scratch.translate.setup()`） |
 | `descriptor` | [快照对象](#快照-schemaformatversion-1)（含 `formatVersion`、`lockSha256`、`blocks` 等） |
 | `blockInfo` | 快照内的 `blocks` 数组（即 `descriptor.blocks`） |
 | `errors` | `[{phase, message, stack?}]`；`phase` ∈ `exec` \| `getInfo` \| `normalize` |
@@ -132,11 +134,16 @@ IMAGE 参数附带：`dataURI`（内联图 data URI）、`alt`（替代文本）
 
 ## 本地化（textI18n / translations）
 
-- 扩展内调用 `Scratch.translate.setup({locale, messages})` 会捕获 `{locale: {id: text}}` 字典（对齐
-  TurboWarp vm `tw-l10n.js` 语义：整体替换、`_`+default 作 id、缺 id 用 default、`missingTranslation:ignore`
-  回退 default、en 直通且不做 `{}` 占位符格式化）。
-- 快照中每个积木/菜单项的 `textI18n = {locale: text}`：恒含 `'en'`（即主 `text`），加捕获过的语言；
-  `text` 本身始终保留英文原文，翻译只体现在 `textI18n`。
+- 扩展内调用 `Scratch.translate.setup({locale, messages})`（官方 TurboWarp `tw-l10n.js` 格式）**或**
+  `Scratch.translate.setup({'zh-cn': {...}, 'en': {...}})`（全字典格式）会捕获 `{locale: {id: text}}` 字典。
+  两种格式均支持；`{locale, messages}` 形式并入该语言的目录且**不改变**活动语言。
+- `Scratch.translate()` 已支持语言感知：`getLocale()` 不再硬编码为 `'en'`，活动语言由 `parseExtension` 的
+  `locale` 选项驱动（默认 `'en'`）。`Scratch.translate.language` 是可读写的属性，反映当前活动语言。
+- 若积木的 `text` 由 `Scratch.translate({id, default})`（已解析为字符串）生成，仍可得到正确的 `textI18n`：
+  沙箱会记录"已解析文本 → `{id, default}`"映射，并在归一化阶段恢复。
+- 快照中每个积木/菜单项的 `textI18n = {locale: text}`：恒含 `'en'`（即主 `text`），加捕获过的语言。
+- 主 `text` 字段反映**活动语言**（即 `locale` 选项）：`locale: 'zh-cn'` 时 `text` 为中文，默认 `'en'` 时为英文。
+  `textI18n` 始终携带每一种已捕获语言，因此消费方无论从哪个活动语言出发，都能用 `textI18n[lang]` 注册多语言命令。
 - 各语言的 `%1..%N` 占位符个数必须与主文本一致，否则该语言条目回退到英文（`convertLinesToEntry` 校验）。
 - 顶层 `translations` 为合并后的翻译字典：`捕获字典 ⊕ getInfo().translations`（按 locale 合并，
   沙箱捕获优先）；仅当解析窗口内捕获到非空字典时才出现。
