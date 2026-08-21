@@ -1,17 +1,17 @@
 /**
- * pen 风格官方标准扩展 fixture。
+ * pen-style official standard-extension fixture.
  *
- * 元数据与 TurboWarp/scratch-vm commit c4823421
- * `src/extensions/scratch3_pen/index.js`（MIT）的 getInfo() 一致（去掉实现函数，
- * formatMessage 断言已在浏览器中解析为英文字符串）。blockIconURI 为 pen 原版图标。
+ * Metadata matches the getInfo() of TurboWarp/scratch-vm commit c4823421
+ * `src/extensions/scratch3_pen/index.js` (MIT) (implementation functions removed,
+ * formatMessage assertions already resolved to English strings in the browser). blockIconURI is the original pen icon.
  *
- * 黄金基线（pen-style.golden.json）的取数方式：
- *   1. 用本包 parseExtension 解析本文件，输出快照 JSON；
- *   2. 逐字段人工核对 TurboWarp/scratch-vm commit c4823421 的
+ * How the golden baseline (pen-style.golden.json) was derived:
+ *   1. Parse this file with this package's parseExtension, output the snapshot JSON;
+ *   2. Manually verify each field against the code paths of TurboWarp/scratch-vm commit c4823421:
  *      `_prepareBlockInfo` / `_prepareMenuInfo` / `_convertBlockForScratchBlocks` /
- *      `_convertPlaceholders` 代码路径（含 README 记录的占位符连续编号化差异）；
- *   3. 核对无误后固化（改动 normalize.js 时若语义有意变更，须同步更新 golden）。
- * 本仓库中的 golden 为上述步骤的人工推导结果。
+ *      `_convertPlaceholders` (including the continuous placeholder numbering difference noted in README);
+ *   3. Once verified, freeze it (if normalize.js is intentionally changed semantically, the golden must be updated in sync).
+ * The golden in this repo is the manual derivation result of the steps above.
  */
 (function (Scratch) {
   "use strict";

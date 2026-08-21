@@ -1,5 +1,5 @@
-// 验证 TurboWarp assorted-apis 文档描述的所有积木样式特性。
-// 参考: https://docs.turbowarp.org/development/extensions/assorted-apis
+// Verify all block-style features described in the TurboWarp assorted-apis docs.
+// Reference: https://docs.turbowarp.org/development/extensions/assorted-apis
 (function (Scratch) {
     "use strict";
 

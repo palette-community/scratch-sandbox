@@ -1,24 +1,24 @@
 /**
- * BlockInfo 归一化逻辑（参考 TurboWarp scratch-vm，上游仓库 MPL-2.0）。
+ * BlockInfo normalization logic (reference: TurboWarp scratch-vm, upstream MPL-2.0).
  *
- * 权威实现参考：
+ * Authoritative implementation references:
  * - TurboWarp/scratch-vm commit c4823421 ("Fix toggleScript confusion when block ID is reused across targets (#347)")
- *   - `src/extension-support/extension-manager.js` 的 `_prepareExtensionInfo` / `_prepareBlockInfo` / `_prepareMenuInfo`
- *   - `src/engine/runtime.js` 的 `_convertBlockForScratchBlocks` / `_convertPlaceholders`
- *   - `src/util/maybe-format-message.js`（简化版，无 format-message 依赖，见下）
+ *   - `src/extension-support/extension-manager.js` `_prepareExtensionInfo` / `_prepareBlockInfo` / `_prepareMenuInfo`
+ *   - `src/engine/runtime.js` `_convertBlockForScratchBlocks` / `_convertPlaceholders`
+ *   - `src/util/maybe-format-message.js` (simplified, no format-message dependency; see below)
  *
- * 与 vm 的一致性 & 有意差异（均记录在 README）：
- * 1. 占位符编号：vm 按"输出行"重新从 %1 编号（有块图标时还从 %3 开始）；
- *    本快照对 text 全文连续编号 %1..%N，args[] 按同一顺序，保证 args[i] ↔ %(i+1)。
- * 2. defaultValue 与 vm 一致：`String(maybeFormatMessage(...))`（数字 10 输出为 "10"）。
- * 3. blockType / arg 类型输出短横线格式：vm 内部值 'Boolean' 输出为 'boolean'，其余原样。
- * 4. '---' 分隔符与 XML 积木不进入快照（无法在纯文本 .sb 中表达）；label/button 保留。
- * 5. 设计错误（缺 opcode、未知菜单、getInfo 返回 null 等）按 spec §6.4 不宽容：记录 normalize error。
+ * Consistency with vm & intentional differences (all documented in README):
+ * 1. Placeholder numbering: vm renumbers from %1 by "output line" (and starts from %3 when a block icon is present);
+ *    this snapshot numbers the full text continuously %1..%N, with args[] in the same order, ensuring args[i] ↔ %(i+1).
+ * 2. defaultValue matches vm: `String(maybeFormatMessage(...))` (number 10 outputs as "10").
+ * 3. blockType / arg type output in kebab-case: vm's internal value 'Boolean' outputs as 'boolean', others as-is.
+ * 4. '---' separators and XML blocks do not enter the snapshot (cannot be expressed in plain-text .sb); label/button are kept.
+ * 5. Design errors (missing opcode, unknown menu, getInfo returns null, etc.) are not tolerated per spec §6.4: recorded as normalize error.
  */
 
 /**
- * 对齐 vm `src/extension-support/block-type.js` 的常量值（沙箱侧由 realms/base.js 注入）。
- * 注意：spec 要求的公共常量不含 BUTTON/XML；此处仅用于归一化识别。
+ * Aligns with vm `src/extension-support/block-type.js` constant values (injected by realms/base.js on the sandbox side).
+ * Note: the public constants required by spec do not include BUTTON/XML; these are used here only for normalization recognition.
  */
 const BlockType = Object.freeze({
     HAT: 'hat',
@@ -34,7 +34,7 @@ const BlockType = Object.freeze({
 });
 
 /**
- * 对齐 vm `src/extension-support/argument-type.js`（只含 spec §6.2 列表）。
+ * Aligns with vm `src/extension-support/argument-type.js` (only the spec §6.2 list).
  */
 const ArgumentType = Object.freeze({
     ANGLE: 'angle',
@@ -48,9 +48,9 @@ const ArgumentType = Object.freeze({
 });
 
 /**
- * 对齐 TW `src/extension-support/tw-block-shape.js`：
- * 枚举值 = ScratchBlocksConstants.OUTPUT_SHAPE_*（HEXAGONAL=1, ROUND=2, SQUARE=3）。
- * vm 中 `blockInfo.blockShape` 原样赋给 blockJSON.outputShape，本快照输出规范化名称。
+ * Aligns with TW `src/extension-support/tw-block-shape.js`:
+ * enum values = ScratchBlocksConstants.OUTPUT_SHAPE_* (HEXAGONAL=1, ROUND=2, SQUARE=3).
+ * In vm, `blockInfo.blockShape` is assigned as-is to blockJSON.outputShape; this snapshot outputs the normalized name.
  */
 const BlockShape = Object.freeze({
     HEXAGONAL: 1,
@@ -58,7 +58,7 @@ const BlockShape = Object.freeze({
     SQUARE: 3
 });
 
-/** blockShape 数值 → 快照 schema 名（'hexagonal'|'round'|'square'），未知值返回 null */
+/** blockShape numeric value → snapshot schema name ('hexagonal'|'round'|'square'); unknown values return null */
 const schemaBlockShape = value => {
     if (value === BlockShape.HEXAGONAL) return 'hexagonal';
     if (value === BlockShape.ROUND) return 'round';
@@ -67,7 +67,7 @@ const schemaBlockShape = value => {
 };
 
 /**
- * vm `_prepareBlockInfo` 的默认值（extension-manager.js）。
+ * Defaults from vm `_prepareBlockInfo` (extension-manager.js).
  */
 const DEFAULT_BLOCK_INFO = Object.freeze({
     blockType: BlockType.COMMAND,
@@ -77,8 +77,8 @@ const DEFAULT_BLOCK_INFO = Object.freeze({
 });
 
 /**
- * 简化版 maybe-format-message（无 format-message 依赖；无翻译时 format-message 对
- * {id, default} 就返回 default，这里等价复刻；args 存在时替换 {占位符}）。
+ * Simplified maybe-format-message (no format-message dependency; without translation, format-message
+ * returns default for {id, default}, which is reproduced equivalently here; when args exist, replace {placeholders}).
  */
 const maybeFormatMessage = (maybeMessage, args) => {
     if (maybeMessage && typeof maybeMessage === 'object' && maybeMessage.id && maybeMessage.default !== undefined) {
@@ -96,9 +96,10 @@ const xmlEscape = value => String(value).replace(/[<>&'"]/g, c =>
     ({'<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;'}[c]));
 
 /**
- * 快照内嵌全语言翻译：Scratch.translate.setup() 字典为 {locale: {id: text}}，
- * 命中规则对齐 vm tw-l10n.js / format-message：显式 message.id，否则 generateId `_${default}`；
- * 未命中回退 default。块文本可能为 {id, default} 对象（现代 TW 模板风格）或字符串。
+ * Snapshot-embedded full-language translations: the Scratch.translate.setup() dictionary is
+ * {locale: {id: text}}, and the matching rule aligns with vm tw-l10n.js / format-message: explicit
+ * message.id, otherwise generateId `_${default}`; on miss, fall back to default. A block's text may be
+ * a {id, default} object (modern TW template style) or a string.
  */
 const hasTranslations = translations =>
     translations !== null && translations !== undefined &&
@@ -106,7 +107,7 @@ const hasTranslations = translations =>
 
 const localeText = (maybeMessage, locale, translations, recover) => {
     let message = maybeMessage;
-    // 恢复被 Scratch.translate() 提前解析成字符串的 text：用活动语言解析文本反查 {id, default}
+    // Recover text pre-resolved to a string by Scratch.translate(): reverse-lookup {id, default} from the resolved text in the active locale
     if (typeof maybeMessage === 'string' && recover && Object.prototype.hasOwnProperty.call(recover, maybeMessage)) {
         message = recover[maybeMessage];
     }
@@ -125,7 +126,7 @@ const resolveLines = (textLines, translations, locale, recover) =>
     textLines.map(line => localeText(line, locale, translations, recover));
 
 /**
- * vm 内部 blockType 名 → 快照 schema 名（§4: hat|command|reporter|boolean|conditional|loop|event|label）。
+ * vm internal blockType name → snapshot schema name (§4: hat|command|reporter|boolean|conditional|loop|event|label).
  */
 const schemaBlockType = type => {
     if (type === BlockType.BOOLEAN) return 'boolean';
@@ -133,7 +134,7 @@ const schemaBlockType = type => {
 };
 
 /**
- * vm 内部参数类型 → 快照 schema 名（§4: string|number|boolean|angle|color|matrix|note|image）。
+ * vm internal argument type → snapshot schema name (§4: string|number|boolean|angle|color|matrix|note|image).
  */
 const schemaArgType = type => {
     if (type === ArgumentType.BOOLEAN) return 'boolean';
@@ -141,8 +142,9 @@ const schemaArgType = type => {
 };
 
 /**
- * 对齐 vm `_prepareMenuInfo`：短格式（无 items 键）归一化为 {items}；items 为函数名字符串时保持原样。
- * 非空翻译字典时，为 {text, value} 形式的条目附加 textI18n（全语言）。
+ * Aligns with vm `_prepareMenuInfo`: short format (no items key) is normalized to {items}; when items is
+ * a function-name string it is kept as-is. When the translation dictionary is non-empty, entries of the
+ * form {text, value} get a textI18n appended (all languages).
  */
 const prepareMenus = (menus, translations, recover) => {
     const result = {};
@@ -172,13 +174,13 @@ const prepareMenus = (menus, translations, recover) => {
 };
 
 /**
- * 对齐 vm `_prepareBlockInfo`（extension-manager.js）：合并默认值与 text 回退。
- * @param {object} rawBlock 注册 descriptor 中的单个积木条目
- * @returns {object} 与 vm 一致的 blockInfo（含默认为 command 等）
+ * Aligns with vm `_prepareBlockInfo` (extension-manager.js): merges defaults with text fallback.
+ * @param {object} rawBlock A single block entry in the registered descriptor
+ * @returns {object} blockInfo consistent with vm (defaults to command, etc.)
  */
 const prepareBlockInfo = rawBlock => {
     if (!rawBlock || typeof rawBlock !== 'object') {
-        throw new Error('积木条目不是对象');
+        throw new Error('Block entry is not an object');
     }
     if (rawBlock.blockType === BlockType.XML) {
         const copy = Object.assign({}, rawBlock);
@@ -190,7 +192,7 @@ const prepareBlockInfo = rawBlock => {
     if (blockInfo.blockType !== BlockType.XML && blockInfo.blockType !== BlockType.BUTTON &&
         blockInfo.blockType !== BlockType.LABEL && blockInfo.blockType !== BlockType.EVENT &&
         !blockInfo.opcode) {
-        // vm: default 分支抛 'Missing opcode for block'（EVENT/BUTTON/LABEL/XML 分支允许无 opcode）
+        // vm: the default branch throws 'Missing opcode for block' (EVENT/BUTTON/LABEL/XML branches allow no opcode)
         throw new Error('Missing opcode for block');
     }
     return blockInfo;
@@ -208,8 +210,9 @@ const computePrefix = text => {
 };
 
 /**
- * 解析后的文本行 → (text, args)：对齐 vm `_convertPlaceholders` 的 [X]→%N 转换。
- * 参数位按出现顺序连续编号；每行行尾 arg-value 行（'\\n' 连接）目前不拆分（README 差异 #1）。
+ * Resolved text lines → (text, args): aligns with vm `_convertPlaceholders` [X]→%N conversion.
+ * Argument slots are numbered sequentially in order of appearance; line-trailing arg-value lines
+ * (joined by '\\n') are not split for now (README diff #1).
  */
 const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
     const args = [];
@@ -217,12 +220,12 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
     for (let i = 0; i < resolvedLines.length; i++) {
         const lineText = resolvedLines[i];
         if (typeof lineText !== 'string') {
-            throw new Error(`积木文本不是字符串: ${JSON.stringify(lineText)}`);
+            throw new Error(`Block text is not a string: ${JSON.stringify(lineText)}`);
         }
         const converted = lineText.replace(/\[(.+?)]/g, (match, placeholder) => {
             const argInfo = (blockInfo.arguments && blockInfo.arguments[placeholder]) || {};
             if (argInfo.type === ArgumentType.IMAGE) {
-                // vm: field_image，无 defaultValue，但保留 dataURI / flipRTL / alt（对齐 TW assorted-apis）
+                // vm: field_image, no defaultValue, but keep dataURI / flipRTL / alt (aligns with TW assorted-apis)
                 const imageArg = {
                     name: placeholder,
                     type: schemaArgType(ArgumentType.IMAGE),
@@ -249,7 +252,7 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
             if (argInfo.menu) {
                 const menuInfo = menus[argInfo.menu];
                 if (!menuInfo) {
-                    throw new Error(`未知菜单: ${argInfo.menu}`);
+                    throw new Error(`Unknown menu: ${argInfo.menu}`);
                 }
                 menuName = argInfo.menu;
                 acceptReporters = !!menuInfo.acceptReporters;
@@ -272,8 +275,9 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
 };
 
 /**
- * 全语言翻译 = {'en', ...字典语言} → 该语言下的转换后块文本。
- * 占位符是结构性的，各语言 [X] 转换一致 → %N 编号与主 text/args 严格对齐。
+ * All-language translation = {'en', ...dictionary languages} → the converted block text under that language.
+ * Placeholders are structural; [X] conversion is identical across languages → %N numbering stays strictly
+ * aligned with the main text/args.
  */
 const makeTextI18n = (textLines, blockInfo, menus, translations, recover) => {
     if (!hasTranslations(translations)) {
@@ -289,8 +293,8 @@ const makeTextI18n = (textLines, blockInfo, menus, translations, recover) => {
 };
 
 /**
- * 对齐 vm `_convertBlockForScratchBlocks` + `_convertPlaceholders` 的参数/文本归一化。
- * 差异见文件头注释（编号连续化、文字行 '\\n' 连接）。
+ * Aligns with vm `_convertBlockForScratchBlocks` + `_convertPlaceholders` argument/text normalization.
+ * Differences are noted in the file header comment (continuous numbering, text lines joined by '\\n').
  */
 const convertBlock = (blockInfo, extensionInfo, menus, translations, recover, locale) => {
     const blockType = schemaBlockType(blockInfo.blockType);
@@ -304,13 +308,13 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations, recover, lo
     const resolved = resolveLines(textLines, translations, locale, recover);
     const {text, args} = convertLinesToEntry(resolved, blockInfo, menus);
 
-    // vm: blockInfo.blockIconURI || categoryInfo.blockIconURI（category 即 info 顶层）
+    // vm: blockInfo.blockIconURI || categoryInfo.blockIconURI (category is the info top level)
     const iconURI = blockInfo.blockIconURI || extensionInfo.blockIconURI || null;
     // vm: blockInfo.colorX ?? categoryInfo.colorX（runtime.js `_convertBlockForScratchBlocks`）
     const color1 = blockInfo.color1 ?? extensionInfo.color1 ?? null;
     const color2 = blockInfo.color2 ?? extensionInfo.color2 ?? null;
     const color3 = blockInfo.color3 ?? extensionInfo.color3 ?? null;
-    // vm: 仅 isDynamic 积木生成 mutation（空字符串表示无）
+    // vm: only isDynamic blocks generate a mutation (empty string means none)
     let mutation = null;
     if (blockInfo.isDynamic) {
         mutation = `<mutation blockInfo="${xmlEscape(JSON.stringify(blockInfo))}"/>`;
@@ -338,12 +342,12 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations, recover, lo
     if (blockShape !== null) {
         entry.blockShape = blockShape;
     }
-    // vm: CONDITIONAL/LOOP 分支插槽数，默认 1（blockInfo.branchCount || 1）
+    // vm: CONDITIONAL/LOOP branch slot count, default 1 (blockInfo.branchCount || 1)
     if (blockInfo.blockType === BlockType.CONDITIONAL || blockInfo.blockType === BlockType.LOOP) {
         const branchCount = Number(blockInfo.branchCount);
         entry.branchCount = (!Number.isNaN(branchCount) && branchCount !== 0) ? branchCount : 1;
     }
-    // vm: LOOP 右下角图标，默认 media://repeat.svg
+    // vm: LOOP bottom-right icon, default media://repeat.svg
     if (blockInfo.branchIconURI) {
         entry.branchIconURI = String(blockInfo.branchIconURI);
     } else if (blockInfo.blockType === BlockType.LOOP &&
@@ -387,12 +391,13 @@ const labelOrButtonEntry = (blockType, blockInfo, extensionInfo, translations, r
 };
 
 /**
- * 归一化注册 descriptor（getInfo() 返回值）为快照 blocks/menus。
- * @param {object} extensionInfo getInfo() 原始返回值
+ * Normalize the registered descriptor (getInfo() return value) into snapshot blocks/menus.
+ * @param {object} extensionInfo The raw getInfo() return value
  * @param {object} [options]
- *   translations: object|null Scratch.translate.setup() 捕获的 {locale: {id: text}} 字典
+ *   translations: object|null The {locale: {id: text}} dictionary captured by Scratch.translate.setup()
  * @returns {{extensionId: string|null, menus: object, blocks: Array, errors: Array}}
- *   errors 成员形如 {phase: 'normalize', message: string}；出现任何错误即整个解析 ok:false（spec §6.4）。
+ *   error members are of the form {phase: 'normalize', message: string}; any error makes the whole parse
+ *   ok:false (spec §6.4).
  */
 export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
     const translations = options.translations ?? null;
@@ -403,12 +408,12 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
     if (!extensionInfo || typeof extensionInfo !== 'object') {
         errors.push({
             phase: 'normalize',
-            message: 'getInfo() 返回 null/非对象'
+            message: 'getInfo() returned null/non-object'
         });
         return {extensionId: null, menus: {}, blocks: [], errors};
     }
 
-    // vm `_prepareExtensionInfo`：id 必须是 ^[a-z0-9]+$（大小写不敏感）
+    // vm `_prepareExtensionInfo`: id must match ^[a-z0-9]+$ (case-insensitive)
     if (typeof extensionInfo.id !== 'string' || !/^[a-z0-9]+$/i.test(extensionInfo.id)) {
         errors.push({
             phase: 'normalize',
@@ -423,7 +428,7 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
     } catch (e) {
         errors.push({
             phase: 'normalize',
-            message: `处理 menus 出错: ${e.message}`
+            message: `Error processing menus: ${e.message}`
         });
         return {extensionId: extensionInfo.id, menus: {}, blocks: [], errors};
     }
@@ -433,11 +438,11 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
         let blockInfo;
         try {
             if (rawBlock === '---') {
-                continue; // 分隔符：不入快照（README 说明）
+                continue; // separator: not included in the snapshot (per README)
             }
             blockInfo = prepareBlockInfo(rawBlock);
             if (blockInfo.blockType === BlockType.XML) {
-                continue; // xml 积木：不入快照（README 说明）
+                continue; // xml block: not included in the snapshot (per README)
             }
             if (blockInfo.blockType === BlockType.LABEL) {
                 blocks.push(labelOrButtonEntry('label', blockInfo, extensionInfo, translations, recover, locale));
@@ -449,10 +454,10 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
             }
             blocks.push(convertBlock(blockInfo, extensionInfo, menus, translations, recover, locale));
         } catch (e) {
-            const opcode = blockInfo && blockInfo.opcode ? `（${blockInfo.opcode}）` : '';
+            const opcode = blockInfo && blockInfo.opcode ? `(${blockInfo.opcode})` : '';
             errors.push({
                 phase: 'normalize',
-                message: `处理积木出错${opcode}: ${e.message}`
+                message: `Error processing block${opcode}: ${e.message}`
             });
         }
     }

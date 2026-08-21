@@ -1,8 +1,8 @@
 /**
- * TW 非标准扩展 fixture：imperative 风格——延迟注册（setTimeout）+ async getInfo
- * （getInfo 内 await）+ Scratch.translate() 动态文本。
+ * TW non-standard-extension fixture: imperative style — deferred registration (setTimeout) + async getInfo
+ * (await inside getInfo) + Scratch.translate() dynamic text.
  *
- * 黄金基线取数方式同 pen-style.js 头注释。
+ * The golden baseline was derived the same way as described in the pen-style.js header comment.
  */
 (function (Scratch) {
   "use strict";
@@ -11,7 +11,7 @@
 
   class Imperative {
     async getInfo () {
-      // imperative 扩展的 getInfo 可以异步等待运行时状态
+      // An imperative extension's getInfo can asynchronously wait for runtime state
       await new Promise(resolve => setTimeout(resolve, 10));
       if (!state.ready) {
         throw new Error("not ready yet");

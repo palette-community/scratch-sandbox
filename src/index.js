@@ -1,11 +1,11 @@
 /**
- * scratch-sandbox 公共 API（ESM，Node >= 18 / 浏览器）。
+ * scratch-sandbox public API (ESM, Node >= 18 / browser).
  *
- * 从扩展 JS 源码提取积木元数据（blockInfo 快照），供 scratch-toolchain 渲染 .sb 文本。
- * 详见 README.md 与 scratch-sandbox-requirements.md。
+ * Extracts block metadata (blockInfo snapshots) from extension JS source, for scratch-toolchain
+ * to render .sb text. See README.md and scratch-sandbox-requirements.md for details.
  *
- * 后端自动选择：Node 用 node:vm，浏览器用 sandboxed iframe。
- * 前端调用接口不变，仅内部实现差异。
+ * The backend is chosen automatically: node:vm on Node, sandboxed iframe in the browser.
+ * The caller-facing interface is unchanged; only the internal implementation differs.
  */
 
 import {sha256hex} from './realms/base.js';
@@ -36,7 +36,7 @@ const isNode = typeof process !== 'undefined' &&
     process.versions && process.versions.node;
 
 /**
- * 沙箱异步错误安全网（仅 Node 环境）。
+ * Sandbox async-error safety net (Node environment only).
  */
 const guardState = {
     depth: 0,
@@ -117,18 +117,18 @@ const withDeadline = (promise, ms) => new Promise(resolve => {
 });
 
 /**
- * 解析扩展 JS 源码。
- * @param {string} source 扩展 JS 源码字符串
+ * Parse extension JS source.
+ * @param {string} source Extension JS source string
  * @param {object} [options]
- *   url: string|null 源码 URL（用于 requireScript 解析与快照记录）
- *   cacheDir: string|null requireScript 相对路径的解析根
- *   fetch: function|null 自定义 fetch；未提供且无缓存命中时 requireScript 报"网络已禁用"
- *   timeoutMs: number 总超时（默认 5000），从执行源码到 getInfo 完成
- *   allowDocument: boolean 是否注入最小 document stub（默认 false）
- *   unsandboxed: boolean 是否模拟 TW 的 unsandboxed 标志（默认 false）
- *   locale: string 活动语言（默认 'en'），驱动 Scratch.translate() 返回的语言与快照主 text；textI18n 始终携带所有已捕获语言
- *   scratchVmVersion: string 预留（v1 恒为 'turbowarp'）
- * @returns {Promise<object>} ParseResult（含 translations：Scratch.translate.setup() 捕获的 {locale:{id:text}} 字典）
+ *   url: string|null Source URL (for requireScript resolution and snapshot recording)
+ *   cacheDir: string|null Root for resolving requireScript relative paths
+ *   fetch: function|null Custom fetch; when absent and cache misses, requireScript reports "network disabled"
+ *   timeoutMs: number Total timeout (default 5000), from executing source to getInfo completion
+ *   allowDocument: boolean Whether to inject a minimal document stub (default false)
+ *   unsandboxed: boolean Whether to simulate TW's unsandboxed flag (default false)
+ *   locale: string Active locale (default 'en'), drives the language returned by Scratch.translate() and the snapshot's main text; textI18n always carries all captured languages
+ *   scratchVmVersion: string Reserved (v1 is always 'turbowarp')
+ * @returns {Promise<object>} ParseResult (includes translations: the {locale:{id:text}} dictionary captured by Scratch.translate.setup())
  */
 export async function parseExtension (source, options = {}) {
     const timeoutMs = typeof options.timeoutMs === 'number' ? Math.max(1, options.timeoutMs) : DEFAULT_TIMEOUT_MS;
@@ -141,7 +141,7 @@ export async function parseExtension (source, options = {}) {
     const scratchVmVersion = options.scratchVmVersion ?? 'turbowarp';
 
     if (typeof source !== 'string') {
-        throw new TypeError('parseExtension: source 必须是字符串');
+        throw new TypeError('parseExtension: source must be a string');
     }
 
     const sha256 = await sha256hex(source);
@@ -156,7 +156,7 @@ export async function parseExtension (source, options = {}) {
 
     attachAsyncGuard(
         [url || 'scratch-sandbox-extension.js', 'scratch-sandbox-getInfo.js'],
-        e => onWarn(`沙箱异步错误（已忽略）: ${e && e.message ? String(e.message) : String(e)}`)
+        e => onWarn(`Sandbox async error (ignored): ${e && e.message ? String(e.message) : String(e)}`)
     );
 
     const fail = () => {
@@ -185,33 +185,33 @@ export async function parseExtension (source, options = {}) {
     if (registration.timedOut) {
         const legacy = sandbox.legacyPropertyNames();
         if (legacy.length > 0) {
-            onWarn(`扩展未调用 Scratch.extensions.register，检测到旧式属性注册被忽略：${legacy.join(', ')}`);
+            onWarn(`Extension did not call Scratch.extensions.register; detected and ignored legacy property registration: ${legacy.join(', ')}`);
         }
         const cjs = sandbox.cjsExports();
         if (cjs !== null) {
             if (cjs && (typeof cjs === 'object' || typeof cjs === 'function') &&
                 (typeof cjs.getInfo === 'function' || (typeof cjs === 'object' && typeof cjs.id === 'string'))) {
-                onWarn('扩展未调用 Scratch.extensions.register，已回退使用 module.exports/exports 导出对象');
+                onWarn('Extension did not call Scratch.extensions.register; fell back to using the module.exports/exports object');
                 sandbox.registerFallback(cjs);
             } else {
-                onWarn('module.exports/exports 导出的对象缺少 getInfo()/id，已忽略');
+                onWarn('The object exported by module.exports/exports lacks getInfo()/id and was ignored');
             }
         }
     }
 
     let descriptor = sandbox.firstRegistered();
     if (descriptor === undefined && errors.length === 0) {
-        errors.push(mkError('exec', new Error('扩展未调用 Scratch.extensions.register（也无可用的 module.exports 导出）')));
+        errors.push(mkError('exec', new Error('Extension did not call Scratch.extensions.register (and no usable module.exports export is available)')));
         return fail();
     }
     if (sandbox.registeredCount() > 1) {
-        onWarn('Scratch.extensions.register 被多次调用，仅首个注册生效');
+        onWarn('Scratch.extensions.register called multiple times; only the first registration takes effect');
     }
 
     if (descriptor && typeof descriptor.then === 'function') {
         const resolved = await withDeadline(descriptor, remaining());
         if (resolved.timedOut) {
-            errors.push(mkError('getInfo', new Error(`注册的 descriptor 异步解析超时（timeoutMs: ${timeoutMs}）`)));
+            errors.push(mkError('getInfo', new Error(`Registered descriptor async resolution timed out (timeoutMs: ${timeoutMs})`)));
             return fail();
         }
         if (resolved.error) {
@@ -225,14 +225,14 @@ export async function parseExtension (source, options = {}) {
     if (errors.length === 0) {
         try {
             if (descriptor === null || (typeof descriptor !== 'object' && typeof descriptor !== 'function')) {
-                throw new Error('Scratch.extensions.register 的参数不是对象');
+                throw new Error('Scratch.extensions.register argument is not an object');
             }
             if (typeof descriptor.getInfo === 'function') {
                 const result = sandbox.callGetInfo(descriptor);
                 if (result && typeof result.then === 'function') {
                     const awaited = await withDeadline(result, remaining());
                     if (awaited.timedOut) {
-                        throw new Error(`getInfo() 超时（timeoutMs: ${timeoutMs}）`);
+                        throw new Error(`getInfo() timed out (timeoutMs: ${timeoutMs})`);
                     }
                     if (awaited.error) {
                         throw awaited.error;
@@ -242,17 +242,17 @@ export async function parseExtension (source, options = {}) {
                     info = result;
                 }
             } else if (typeof descriptor.id === 'string' || typeof descriptor.id === 'number') {
-                onWarn('注册对象没有 getInfo() 方法，已直接当作 descriptor 处理');
+                onWarn('Registered object has no getInfo() method; treating it directly as a descriptor');
                 info = descriptor;
             } else {
-                throw new Error('注册对象缺少 getInfo() 方法或 id');
+                throw new Error('Registered object lacks a getInfo() method or id');
             }
         } catch (e) {
             errors.push(mkError('getInfo', e));
         }
     }
     if (errors.length === 0 && (info === null || typeof info !== 'object')) {
-        errors.push(mkError('getInfo', new Error('getInfo() 返回 null/非对象（design 错误，不宽容）')));
+        errors.push(mkError('getInfo', new Error('getInfo() returned null/non-object (design error, not tolerated)')));
     }
     if (errors.length > 0) return fail();
 

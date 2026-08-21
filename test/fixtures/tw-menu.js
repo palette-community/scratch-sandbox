@@ -1,7 +1,7 @@
 /**
- * TW 非标准扩展 fixture：动态菜单（items 为函数名字符串）+ acceptReporters + boolean/conditional。
+ * TW non-standard-extension fixture: dynamic menu (items is a function-name string) + acceptReporters + boolean/conditional.
  *
- * 黄金基线取数方式同 pen-style.js 头注释（在浏览器中加载本文件后取 vm 输出）。
+ * The golden baseline was derived the same way as described in the pen-style.js header comment (load this file, then take vm output in the browser).
  */
 (function (Scratch) {
   "use strict";

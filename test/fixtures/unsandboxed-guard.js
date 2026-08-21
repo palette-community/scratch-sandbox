@@ -1,6 +1,6 @@
-// 演示 unsandboxed 守卫扩展：
-// - 默认（unsandboxed:false）→ 抛出 "must run unsandboxed"
-// - unsandboxed:true → Scratch.extensions.unsandboxed 为 true，守卫通过，正常注册
+// Demonstrates an unsandboxed-guarded extension:
+// - default (unsandboxed:false) → throws "must run unsandboxed"
+// - unsandboxed:true → Scratch.extensions.unsandboxed is true, the guard passes, registers normally
 (function (Scratch) {
     "use strict";
     if (!Scratch.extensions.unsandboxed) {

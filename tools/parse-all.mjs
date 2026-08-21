@@ -1,6 +1,6 @@
 /**
- * 批量解析 extensions/extensions 下所有扩展（入口列表来自 extensions.json，JSONC 带注释）。
- * 用法: node /tmp/opencode/parse-all.mjs
+ * Batch-parse all extensions under extensions/extensions (entry list from extensions.json, which is JSONC with comments).
+ * Usage: node tools/parse-all.mjs
  */
 import {readFileSync, existsSync} from 'node:fs';
 import {join, dirname} from 'node:path';
@@ -10,7 +10,7 @@ import {parseExtension} from '/home/neuronpulse/palette-community/scratch-sandbo
 const ROOT = '/home/neuronpulse/palette-community/scratch-sandbox';
 const EXT_ROOT = join(ROOT, 'extensions/extensions');
 
-// 简易 JSONC 清理：移除 // 与 /* */ 注释（跟踪引号状态，避免误删字符串内 '//'）
+// Simple JSONC stripping: remove // and /* */ comments (track quote state to avoid stripping '//' inside strings)
 const stripComments = raw => {
     let out = '';
     let inString = false;
@@ -44,7 +44,7 @@ for (const entry of entries) {
     const source = readFileSync(file, 'utf8');
     const t0 = Date.now();
     let result = await parseExtension(source, {url: `https://extensions.turbowarp.org/${entry}.js`, timeoutMs: 10000});
-    const attempt = result.warnings.filter(w => w.includes('无法识别的扩展 API')).length;
+    const attempt = result.warnings.filter(w => w.includes('Unrecognized extension API')).length;
     if (!result.ok && /document is not defined|document is undefined/.test(result.errors.map(e => e.message).join(';'))) {
         result = await parseExtension(source, {url: `https://extensions.turbowarp.org/${entry}.js`, timeoutMs: 10000, allowDocument: true});
     }
@@ -64,8 +64,8 @@ for (const entry of entries) {
 const fails = results.filter(r => r.status === 'FAIL');
 const oks = results.filter(r => r.status === 'ok');
 const nofile = results.filter(r => r.status === 'no-file');
-console.log(`\n==== 汇总: ${results.length} 项 | ok ${oks.length} | FAIL ${fails.length} | 无文件 ${nofile.length} ====`);
+console.log(`\n==== Summary: ${results.length} entries | ok ${oks.length} | FAIL ${fails.length} | no file ${nofile.length} ====`);
 for (const r of [...oks, ...fails, ...nofile]) {
     console.log(`${r.status.padEnd(4)} ${r.entry.padEnd(28)} blocks=${String(r.blocks).padStart(4)} langs=${r.langs} warn=${r.warnCount} ${r.ms}ms${r.firstError ? ' | ' + r.firstError : ''}${r.retriedWithDocument ? ' [retried+document]' : ''}`);
 }
-console.log(`\n总耗时 ${(oks.reduce((a, r) => a + r.ms, 0) / 1000).toFixed(1)}s（不含失败项）`);
+console.log(`\nTotal time ${(oks.reduce((a, r) => a + r.ms, 0) / 1000).toFixed(1)}s (excluding failures)`);

@@ -1,13 +1,14 @@
 /**
- * 沙箱共享层：后端无关的纯 JS 常量、shim 构造器、realm 脚本。
+ * Sandbox shared layer: backend-agnostic pure-JS constants, shim constructors,
+ * and realm scripts.
  *
- * 被 realms/node.js（node:vm 后端）和 realms/iframe.js（浏览器 iframe 后端）共同使用。
- * 不依赖任何 Node 专有 API。
+ * Used by realms/node.js (node:vm backend) and realms/iframe.js (browser iframe
+ * backend). Does not depend on any Node-specific API.
  */
 
 import Cast from '../vendor/cast.js';
 
-/** 对齐 vm `extension-support/argument-type.js`（spec §6.2 列表） */
+/** Aligns with vm `extension-support/argument-type.js` (spec §6.2 list) */
 export const ArgumentType = Object.freeze({
     ANGLE: 'angle',
     BOOLEAN: 'Boolean',
@@ -19,7 +20,7 @@ export const ArgumentType = Object.freeze({
     IMAGE: 'image'
 });
 
-/** 对齐 vm `extension-support/block-type.js`（含 BUTTON/XML，对齐 vm 公共 API） */
+/** Aligns with vm `extension-support/block-type.js` (incl. BUTTON/XML, matching vm public API) */
 export const BlockType = Object.freeze({
     HAT: 'hat',
     COMMAND: 'command',
@@ -33,13 +34,13 @@ export const BlockType = Object.freeze({
     XML: 'xml'
 });
 
-/** 对齐 vm `extension-support/target-type.js` */
+/** Aligns with vm `extension-support/target-type.js` */
 export const TargetType = Object.freeze({
     SPRITE: 'sprite',
     STAGE: 'stage'
 });
 
-/** 对齐 TW `extension-support/tw-block-shape.js`（值 = ScratchBlocksConstants.OUTPUT_SHAPE_*） */
+/** Aligns with TW `extension-support/tw-block-shape.js` (values = ScratchBlocksConstants.OUTPUT_SHAPE_*) */
 export const BlockShape = Object.freeze({
     HEXAGONAL: 1,
     ROUND: 2,
@@ -47,14 +48,14 @@ export const BlockShape = Object.freeze({
 });
 
 /**
- * en 直通 translate：行为对齐 vm `tw-l10n.js`（format-message 语义子集）。
- * @param {function} record 捕获到翻译字典时回调（快照侧记录到 state.translations）
- * @param {string} [initialLocale='en'] 初始活动语言；由 parseExtension 的 locale 选项驱动
+ * en passthrough translate: behavior aligns with vm `tw-l10n.js` (subset of format-message semantics).
+ * @param {function} record Callback invoked when a translation dictionary is captured (snapshot side records it in state.translations)
+ * @param {string} [initialLocale='en'] Initial active locale; driven by the `locale` option of parseExtension
  */
 export const makeTranslate = (record, initialLocale = 'en') => {
     let storedTranslations = {};
     let currentLocale = initialLocale;
-    // 活动语言下，已解析文本 → 原始 {id, default} 的映射（用于恢复被 Scratch.translate() 提前解析成字符串的 text）
+        // Under the active locale, maps resolved text → original {id, default} (used to recover text pre-resolved to a string by Scratch.translate())
     const resolvedIndex = new Map();
     const getLocale = () => currentLocale;
     const translate = (message, args) => {
@@ -83,7 +84,7 @@ export const makeTranslate = (record, initialLocale = 'en') => {
             text = text.replace(/\{([^{}]+)\}/g, (match, key) =>
                 Object.prototype.hasOwnProperty.call(args, key) ? String(args[key]) : match);
         }
-        // 记录 活动语言 → (解析文本 → 原始消息)，供快照侧恢复 textI18n
+        // Record active locale → (resolved text → original message), for the snapshot side to recover textI18n
         if (message && typeof message === 'object' && message.id && message.default !== undefined) {
             if (!resolvedIndex.has(currentLocale)) {
                 resolvedIndex.set(currentLocale, new Map());
@@ -95,14 +96,14 @@ export const makeTranslate = (record, initialLocale = 'en') => {
     translate.setup = newTranslations => {
         if (newTranslations && typeof newTranslations === 'object') {
             if (typeof newTranslations.locale === 'string' && newTranslations.messages && typeof newTranslations.messages === 'object') {
-                // 官方 TurboWarp tw-l10n.js 格式：{locale, messages}
-                // 合并进该 locale 的目录，但不改变活动语言（活动语言由 parse 的 locale 选项控制）
+                // Official TurboWarp tw-l10n.js format: {locale, messages}
+                // Merge into that locale's catalog without changing the active locale (active locale is controlled by parse's locale option)
                 const locale = newTranslations.locale;
                 const prev = (storedTranslations[locale] && typeof storedTranslations[locale] === 'object') ?
                     storedTranslations[locale] : {};
                 storedTranslations[locale] = Object.assign({}, prev, newTranslations.messages);
             } else {
-                // 全字典格式：{'zh-cn': {...}, 'en': {...}}
+                // Full-dictionary format: {'zh-cn': {...}, 'en': {...}}
                 storedTranslations = newTranslations;
             }
         }
@@ -133,7 +134,7 @@ export const makeConsole = (consoleRef) => Object.freeze({
     trace: (...args) => consoleRef.trace(PREFIX, ...args)
 });
 
-/** 万能兜底值（host/realm 通用） */
+/** Universal fallback value (shared by host/realm) */
 export const makeAnyValue = () => {
     let any;
     any = new Proxy(function anyValue () {}, {
@@ -150,7 +151,7 @@ export const makeAnyValue = () => {
     return any;
 };
 
-/** 最小 document stub（host 侧，用于 allowDocument/unsandboxed 模式） */
+/** Minimal document stub (host side, for allowDocument/unsandboxed modes) */
 export const makeDocument = () => {
     const anyVal = makeAnyValue();
     const makeElement = () => ({
@@ -208,11 +209,11 @@ export const isExtensionLike = candidate =>
     (typeof candidate.getInfo === 'function' ||
         (typeof candidate === 'object' && typeof candidate.id === 'string'));
 
-/** 解析 data: URI */
+/** Parse a data: URI */
 export const decodeDataUri = uri => {
     const comma = uri.indexOf(',');
     if (comma < 0) {
-        throw new Error('无效的 data: URI');
+        throw new Error('Invalid data: URI');
     }
     const meta = uri.slice(5, comma);
     const body = uri.slice(comma + 1);
@@ -226,9 +227,9 @@ export const decodeDataUri = uri => {
 };
 
 /**
- * 跨平台 SHA-256（hex）。
- * Node: 同步 crypto.createHash。
- * 浏览器: async crypto.subtle.digest。
+ * Cross-platform SHA-256 (hex).
+ * Node: synchronous crypto.createHash.
+ * Browser: async crypto.subtle.digest.
  */
 export const sha256hex = async text => {
     if (typeof process !== 'undefined' && process.versions && process.versions.node) {
@@ -242,8 +243,8 @@ export const sha256hex = async text => {
 };
 
 /**
- * 沙箱 realm 内定义的 Web API 类 shim（纯 JS 字符串，后端无关）。
- * 在 node:vm context 或 iframe 内通过 evaluate 执行。
+ * Web API class shims defined inside the sandbox realm (pure JS string, backend-agnostic).
+ * Executed via evaluate inside a node:vm context or an iframe.
  */
 export const SANDBOX_WEB_APIS = `"use strict";
 class TextEncoder {

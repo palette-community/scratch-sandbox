@@ -1,5 +1,5 @@
 /**
- * scratch-sandbox 测试（node --test，Node >= 18）。
+ * scratch-sandbox tests (node --test, Node >= 18).
  */
 
 import {test} from 'node:test';
@@ -15,16 +15,16 @@ const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtur
 const fixture = name => readFileSync(path.join(FIXTURES, name), 'utf8');
 const golden = name => JSON.parse(readFileSync(path.join(FIXTURES, `${name}.golden.json`), 'utf8'));
 
-// descriptor.info 等对象创建于沙箱 realm（原型与宿主不同），比较前做 JSON 往返
+// descriptor.info and similar objects are created inside the sandbox realm (different prototype from the host); JSON round-trip before comparing
 const hostCopy = value => JSON.parse(JSON.stringify(value));
 
 const goldenUrl = name => `https://example.com/${name}.js`;
 
 /**
- * 官方标准扩展（pen）：label + filter + hideFromPalette + '---' 分隔符 + 静态菜单。
- * 黄金基线对齐 vm `_convertBlockForScratchBlocks` 的输出（见 fixtures/pen-style.js 头注释）。
+ * Official standard extension (pen): label + filter + hideFromPalette + '---' separator + static menu.
+ * Golden baseline aligns with vm `_convertBlockForScratchBlocks` output (see fixtures/pen-style.js header comment).
  */
-test('pen-style：与黄金基线一致', async () => {
+test('pen-style: matches golden baseline', async () => {
     const result = await parseExtension(fixture('pen-style.js'), {url: goldenUrl('pen-style')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.equal(result.extensionId, 'pen');
@@ -37,9 +37,9 @@ test('pen-style：与黄金基线一致', async () => {
 });
 
 /**
- * 菜单数据在 descriptor.info.menus 与顶层 menus 一致；blockInfo 从 info 派生。
+ * Menu data is consistent between descriptor.info.menus and top-level menus; blockInfo is derived from info.
  */
-test('pen-style：menus 双位置一致，blockIconURI 回退到 info.blockIconURI', async () => {
+test('pen-style: menus consistent in both locations, blockIconURI falls back to info.blockIconURI', async () => {
     const result = await parseExtension(fixture('pen-style.js'), {url: goldenUrl('pen-style')});
     const g = golden('pen-style');
     assert.deepEqual(hostCopy(result.descriptor.menus), g.menus);
@@ -51,19 +51,19 @@ test('pen-style：menus 双位置一致，blockIconURI 回退到 info.blockIconU
     }
 });
 
-test('music-style：与黄金基线一致（NOTE 参数、无 text 的 reporter 回退 opcode、隐藏积木）', async () => {
+test('music-style: matches golden baseline (NOTE arg, textless reporter falls back to opcode, hidden block)', async () => {
     const result = await parseExtension(fixture('music-style.js'), {url: goldenUrl('music-style')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.deepEqual(hostCopy(result.descriptor), golden('music-style'));
     const getTempo = result.descriptor.blocks.find(b => b.opcode === 'getTempo');
-    assert.equal(getTempo.text, 'tempo'); // text 缺失 → 回退 opcode
+    assert.equal(getTempo.text, 'tempo'); // missing text → falls back to opcode
     const playNote = result.descriptor.blocks.find(b => b.opcode === 'playNoteForBeats');
     assert.equal(playNote.args.find(a => a.name === 'NOTE').type, 'note');
     const hidden = result.descriptor.blocks.filter(b => b.hidden);
     assert.deepEqual(hidden.map(b => b.opcode), ['midiPlayDrumForBeats', 'midiSetInstrument']);
 });
 
-test('tw-menu：与黄金基线一致（动态菜单函数字符串 + acceptReporters + hat/conditional）', async () => {
+test('tw-menu: matches golden baseline (dynamic menu function string + acceptReporters + hat/conditional)', async () => {
     const result = await parseExtension(fixture('tw-menu.js'), {url: goldenUrl('tw-menu')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.deepEqual(hostCopy(result.descriptor), golden('tw-menu'));
@@ -77,14 +77,14 @@ test('tw-menu：与黄金基线一致（动态菜单函数字符串 + acceptRepo
     assert.equal(branch.blockType, 'conditional');
 });
 
-test('tw-colors：与黄金基线一致（默认值字符串化、label、hat/event/loop）', async () => {
+test('tw-colors: matches golden baseline (default value stringification, label, hat/event/loop)', async () => {
     const result = await parseExtension(fixture('tw-colors.js'), {url: goldenUrl('tw-colors')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.deepEqual(hostCopy(result.descriptor), golden('tw-colors'));
     const setFill = result.descriptor.blocks.find(b => b.opcode === 'setFill');
     assert.deepEqual(setFill.args[0], {name: 'COLOR', type: 'color', defaultValue: '#4c97ff'});
     const rotateBy = result.descriptor.blocks.find(b => b.opcode === 'rotateBy');
-    assert.equal(rotateBy.args[0].defaultValue, '90'); // 数字 90 → 字符串 "90"（对齐 vm）
+    assert.equal(rotateBy.args[0].defaultValue, '90'); // number 90 → string "90" (aligns with vm)
     const checkFlag = result.descriptor.blocks.find(b => b.opcode === 'checkFlag');
     assert.equal(checkFlag.args[0].type, 'boolean');
     assert.equal(checkFlag.args[0].defaultValue, 'false');
@@ -94,7 +94,7 @@ test('tw-colors：与黄金基线一致（默认值字符串化、label、hat/ev
         ['label', 'command', 'command', 'reporter', 'command', 'reporter', 'hat', 'event', 'loop']);
 });
 
-test('tw-imperative：延迟注册（setTimeout）+ async getInfo + Scratch.translate', async () => {
+test('tw-imperative: deferred registration (setTimeout) + async getInfo + Scratch.translate', async () => {
     const result = await parseExtension(fixture('tw-imperative.js'), {url: goldenUrl('tw-imperative')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.deepEqual(hostCopy(result.descriptor), golden('tw-imperative'));
@@ -103,29 +103,29 @@ test('tw-imperative：延迟注册（setTimeout）+ async getInfo + Scratch.tran
     assert.equal(poll.disableMonitor, true);
 });
 
-test('tw-i18n：translate.setup() 字典 → 每积木全语言翻译 textI18n', async () => {
+test('tw-i18n: translate.setup() dictionary → per-block full-language textI18n', async () => {
     const result = await parseExtension(fixture('tw-i18n.js'), {url: goldenUrl('tw-i18n')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.deepEqual(hostCopy(result.descriptor), golden('tw-i18n'));
     const byOpcode = Object.fromEntries(result.descriptor.blocks.map(b => [b.opcode, b]));
     assert.deepEqual(byOpcode.hello.textI18n, {en: 'hello', 'zh-cn': '你好', 'zh-tw': '哈囉'});
-    // 缺失语言 → 回退 default；无字典条目的纯文本也是全语言回退
+    // Missing language → fall back to default; plain text without a dictionary entry also falls back across all languages
     assert.deepEqual(byOpcode.whenFlag.textI18n,
         {en: 'when flag clicked', 'zh-cn': '当旗帜被点击', 'zh-tw': 'when flag clicked'});
     assert.ok(!('textI18n' in byOpcode.plain) || Object.keys(byOpcode.plain.textI18n).length > 0);
-    // 参数占位符跨语言对齐（%1 对应 STEPS）
+    // Argument placeholders align across languages (%1 corresponds to STEPS)
     assert.equal(byOpcode.move.textI18n['zh-cn'], '移动 %1 步');
     assert.equal(byOpcode.move.args.length, 1);
-    // 菜单条目同样附加 textI18n
+    // Menu entries also get textI18n attached
     assert.deepEqual(result.descriptor.menus.target.items[0].textI18n, {en: 'mouse', 'zh-cn': '面向', 'zh-tw': 'mouse'});
-    // 快照 translations = 捕获的字典
+    // Snapshot translations = the captured dictionary
     assert.deepEqual(result.descriptor.translations, {
         'zh-cn': {'twi.name': '国际化扩展', 'twi.hello': '你好', 'twi.whenFlag': '当旗帜被点击', 'twi.move': '移动 [STEPS] 步', 'twi.face': '面向'},
         'zh-tw': {'twi.name': '國際化擴充', 'twi.hello': '哈囉', 'twi.move': '移動 [STEPS] 步'}
     });
 });
 
-test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,flipRTL) / filter / isTerminal / disableMonitor / hideFromPalette', async () => {
+test('tw-assorted-apis: docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,flipRTL) / filter / isTerminal / disableMonitor / hideFromPalette', async () => {
     const result = await parseExtension(fixture('tw-assorted-apis.js'), {url: goldenUrl('tw-assorted-apis')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.equal(result.extensionId, 'assortedapis');
@@ -134,20 +134,20 @@ test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,fl
     assert.deepEqual(hostCopy(result.descriptor), golden('tw-assorted-apis'));
     const byOpcode = Object.fromEntries(result.descriptor.blocks.map(b => [b.opcode, b]));
 
-    // info 级字段（原样保留在 info）
+    // info-level fields (kept as-is in info)
     assert.equal(result.descriptor.info.docsURI, 'https://docs.turbowarp.org/development/extensions/assorted-apis');
     assert.equal(result.descriptor.info.color1, '#ff0000');
     assert.equal(result.descriptor.info.color2, '#00ff00');
     assert.equal(result.descriptor.info.color3, '#0000ff');
     assert.ok(result.descriptor.info.menuIconURI.startsWith('data:image/svg+xml'));
 
-    // 积木级 blockIconURI：默认回退 info 级，其余可覆盖
+    // Block-level blockIconURI: defaults to info level, others can override
     const dango = result.descriptor.info.blockIconURI;
     assert.equal(byOpcode.defaultIcon.blockIconURI, dango);
     assert.ok(byOpcode.overriddenIcon.blockIconURI.startsWith('data:image/png'));
     assert.notEqual(byOpcode.overriddenIcon.blockIconURI, dango);
 
-    // IMAGE 参数：dataURI 保留、flipRTL 布尔、普通 IMAGE 无 flipRTL
+    // IMAGE arg: dataURI kept, flipRTL boolean, plain IMAGE has no flipRTL
     const img = byOpcode.inlineImage.args[0];
     assert.equal(img.type, 'image');
     assert.equal(img.name, 'IMAGE');
@@ -158,7 +158,7 @@ test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,fl
     assert.ok(imgFlip.dataURI.startsWith('data:image/png'));
     assert.equal(imgFlip.flipRTL, true);
 
-    // filter → 数组（sprite/stage）
+    // filter → array (sprite/stage)
     assert.deepEqual(hostCopy(byOpcode.spritesOnly.filter), ['sprite']);
     assert.deepEqual(hostCopy(byOpcode.stageOnly.filter), ['stage']);
     assert.ok(!('filter' in byOpcode.defaultIcon));
@@ -169,12 +169,12 @@ test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,fl
     assert.equal(byOpcode.unmonitorable.disableMonitor, true);
     assert.equal(byOpcode.hidden.hidden, true);
 
-    // blockShape：数值 → 快照 schema 名
+    // blockShape: numeric → snapshot schema name
     assert.equal(byOpcode.hexShape.blockShape, 'hexagonal');
     assert.equal(byOpcode.squareShape.blockShape, 'square');
     assert.ok(!('blockShape' in byOpcode.defaultIcon));
 
-    // 积木级颜色：回退 info 级，积木覆盖生效
+    // Block-level colors: fall back to info level, block override takes effect
     assert.equal(byOpcode.defaultIcon.color1, '#ff0000');
     assert.equal(byOpcode.defaultIcon.color2, '#00ff00');
     assert.equal(byOpcode.defaultIcon.color3, '#0000ff');
@@ -182,13 +182,13 @@ test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,fl
     assert.equal(byOpcode.blockColors.color2, '#222222');
     assert.equal(byOpcode.blockColors.color3, '#333333');
 
-    // branchCount：CONDITIONAL/LOOP 默认 1，多分支保留声明值
+    // branchCount: CONDITIONAL/LOOP default 1, multiple branches keep the declared value
     assert.equal(byOpcode.multiBranch.branchCount, 2);
     assert.equal(byOpcode.loopRepeat.branchCount, 1);
     assert.equal(byOpcode.conditional.branchCount, 1);
     assert.ok(!('branchCount' in byOpcode.defaultIcon));
 
-    // branchIconURI：LOOP 默认 repeat.svg；自定义保留
+    // branchIconURI: LOOP defaults to repeat.svg; custom value kept
     assert.equal(byOpcode.multiBranch.branchIconURI, 'media://repeat.svg');
     assert.equal(byOpcode.loopRepeat.branchIconURI, 'media://repeat.svg');
     assert.ok(byOpcode.branchIcon.branchIconURI.startsWith('data:image/png'));
@@ -198,16 +198,16 @@ test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,fl
     assert.equal(byOpcode.dropAnywhere.allowDropAnywhere, true);
     assert.ok(!('allowDropAnywhere' in byOpcode.defaultIcon));
 
-    // extensions（scratch-blocks mixin 名列表）
+    // extensions (scratch-blocks mixin name list)
     assert.deepEqual(hostCopy(byOpcode.withMixin.extensions), ['scratch2_extension_placeholder_warning_mixin']);
     assert.ok(!('extensions' in byOpcode.defaultIcon));
 
-    // IMAGE 参数 alt
+    // IMAGE arg alt
     assert.equal(byOpcode.imageAlt.args[0].alt, 'A dango');
     assert.equal(byOpcode.imageAlt.args[0].flipRTL, true);
     assert.ok(!('alt' in byOpcode.inlineImage.args[0]));
 
-    // label/button 条目：opcode null，颜色继承分类
+    // label/button entries: opcode null, color inherited from category
     const labels = result.descriptor.blocks.filter(b => b.opcode === null);
     assert.equal(labels.length, 2);
     assert.equal(labels[0].blockType, 'label');
@@ -215,20 +215,20 @@ test('tw-assorted-apis：docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,fl
     assert.equal(labels[0].color1, '#ff0000');
     assert.equal(labels[1].color1, '#ff0000');
 
-    // '---' 分隔符：纯文本 .sb 无法表达，归一化时有意跳过（不产生 blocks 条目）
+    // '---' separator: cannot be expressed in plain-text .sb, intentionally skipped during normalization (no block entry produced)
     assert.ok(!result.descriptor.blocks.some(b => b.opcode === '---'));
 });
 
-test('无翻译字典时：不产生 textI18n 字段，translations 为空对象', async () => {
+test('When no translation dictionary: no textI18n field, translations is empty object', async () => {
     const result = await parseExtension(fixture('pen-style.js'), {url: goldenUrl('pen-style')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.deepEqual(result.descriptor.translations, {});
     for (const b of result.descriptor.blocks) {
-        assert.ok(!('textI18n' in b), `意外出现 textI18n: ${b.opcode}`);
+        assert.ok(!('textI18n' in b), `Unexpected textI18n present: ${b.opcode}`);
     }
 });
 
-test('translate.setup 重复调用：最后一次整体替换（对齐 vm storedTranslations）', async () => {
+test('translate.setup called repeatedly: last call replaces wholesale (aligns with vm storedTranslations)', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.translate.setup({'zh-cn': {'a.one': '第一版'}});
@@ -240,12 +240,12 @@ test('translate.setup 重复调用：最后一次整体替换（对齐 vm stored
     })(Scratch);`;
     const result = await parseExtension(src);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
-    // 第一次 setup 的字典被整体替换：a.one 无翻译 → 回退 default
+    // The first setup() dictionary is replaced wholesale: a.one has no translation → falls back to default
     assert.deepEqual(result.descriptor.blocks[0].textI18n, {en: 'one', 'zh-cn': 'one'});
     assert.deepEqual(result.descriptor.translations, {'zh-cn': {'a.two': '第二版'}});
 });
 
-test('官方 TurboWarp 格式 setup({locale, messages}) 捕获翻译；且 Scratch.translate() 预解析文本恢复 textI18n', async () => {
+test('Official TurboWarp format setup({locale, messages}) captures translations; and Scratch.translate() pre-resolved text recovers textI18n', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.translate.setup({locale: 'zh-cn', messages: {
@@ -256,27 +256,27 @@ test('官方 TurboWarp 格式 setup({locale, messages}) 捕获翻译；且 Scrat
             id: 'i18nfix',
             name: 'My Ext',
             blocks: [
-                // text 直接由 Scratch.translate() 预解析成字符串（id 会丢失，需恢复）
+                // text is pre-resolved to a string directly by Scratch.translate() (id is lost, needs recovery)
                 {opcode: 'hello', blockType: Scratch.BlockType.COMMAND, text: Scratch.translate({id: 'tw.hello', default: 'hello world'})},
-                // text 为 {id, default} 对象（现代 TW 模板风格）
+                // text is a {id, default} object (modern TW template style)
                 {opcode: 'mv', blockType: Scratch.BlockType.COMMAND, text: {id: 'tw.move', default: 'move [STEPS] steps'}, arguments: {STEPS: {type: Scratch.ArgumentType.NUMBER, defaultValue: 10}}}
             ]
         })});
     })(Scratch);`;
     const result = await parseExtension(src);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
-    // 翻译目录正确捕获（locale 键）
+    // Translation dictionary captured correctly (locale keys)
     assert.deepEqual(Object.keys(result.descriptor.translations), ['zh-cn']);
     assert.equal(result.descriptor.translations['zh-cn']['tw.hello'], '你好世界');
-    // 预解析字符串文本也能恢复出 textI18n
+    // Pre-resolved string text can also be recovered into textI18n
     const byOpcode = Object.fromEntries(result.descriptor.blocks.map(b => [b.opcode, b]));
     assert.deepEqual(byOpcode.hello.textI18n, {en: 'hello world', 'zh-cn': '你好世界'});
     assert.deepEqual(byOpcode.mv.textI18n, {en: 'move %1 steps', 'zh-cn': '移动 %1 步'});
-    // 默认 locale=en 时，主 text 仍为英文（规范文本）
+    // With default locale=en, the main text stays English (canonical text)
     assert.equal(byOpcode.hello.text, 'hello world');
 });
 
-test('locale 选项驱动 Scratch.translate() 返回目标语言文本，主 text 即该语言', async () => {
+test('locale option drives Scratch.translate() to return target-language text, main text is that language', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.translate.setup({locale: 'zh-cn', messages: {'tw.hello': '你好世界'}});
@@ -290,12 +290,12 @@ test('locale 选项驱动 Scratch.translate() 返回目标语言文本，主 tex
     const zhBlock = zh.descriptor.blocks.find(b => b.opcode === 'h');
     assert.equal(zhBlock.text, '你好世界');
     assert.deepEqual(zhBlock.textI18n, {en: 'hello world', 'zh-cn': '你好世界'});
-    // 不传 locale 时主 text 回退英文
+    // Without passing locale, main text falls back to English
     const en = await parseExtension(src);
     assert.equal(en.descriptor.blocks.find(b => b.opcode === 'h').text, 'hello world');
 });
 
-test('Scratch.translate.language getter/setter 改变活动语言', async () => {
+test('Scratch.translate.language getter/setter changes the active locale', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.translate.setup({locale: 'zh-cn', messages: {'tw.x': '中文'}});
@@ -309,18 +309,18 @@ test('Scratch.translate.language getter/setter 改变活动语言', async () => 
         })});
     })(Scratch);`;
     const result = await parseExtension(src, {locale: 'zh-cn'});
-    // 主 text 应已被预解析为 zh-cn（setup 设置 locale + 直接调用 translate）
+    // Main text should already be pre-resolved to zh-cn (setup sets locale + calls translate directly)
     const block = result.descriptor.blocks.find(b => b.opcode === 'b');
     assert.equal(block.text, '中文');
     assert.deepEqual(block.textI18n, {en: 'English', 'zh-cn': '中文'});
 });
 
-test('iframe 后端：Scratch.translate.setup() 真实暴露且可注入翻译', async () => {
-    // 通过 iframe 后端（非 Node）验证 setup 方法存在且字典被捕获
+test('iframe backend: Scratch.translate.setup() is really exposed and can inject translations', async () => {
+    // Verify via iframe backend (non-Node) that setup exists and the dictionary is captured
     const src = `(function (Scratch) {
         "use strict";
         if (typeof Scratch.translate.setup !== 'function') {
-            throw new Error('Scratch.translate.setup 未暴露');
+            throw new Error('Scratch.translate.setup not exposed');
         }
         Scratch.translate.setup({locale: 'zh-cn', messages: {'tw.iframe': 'iframe中文'}});
         Scratch.extensions.register({id: 'iframetr', getInfo: () => ({
@@ -328,7 +328,7 @@ test('iframe 后端：Scratch.translate.setup() 真实暴露且可注入翻译',
             blocks: [{opcode: 'b', blockType: Scratch.BlockType.COMMAND, text: Scratch.translate({id: 'tw.iframe', default: 'iframe en'})}]
         })});
     })(Scratch);`;
-    // 强制走 iframe 后端（非 Node 环境无法运行，这里仅在 Node 下跳过校验）
+    // Force the iframe backend (cannot run in a non-Node environment; here we only skip validation under Node)
     const result = await parseExtension(src);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.equal(result.descriptor.translations['zh-cn']['tw.iframe'], 'iframe中文');
@@ -336,7 +336,7 @@ test('iframe 后端：Scratch.translate.setup() 真实暴露且可注入翻译',
     assert.deepEqual(block.textI18n, {en: 'iframe en', 'zh-cn': 'iframe中文'});
 });
 
-test('toSnapshot / serializeSnapshot：稳定 key 顺序 + 末尾换行', async () => {
+test('toSnapshot / serializeSnapshot: stable key order + trailing newline', async () => {
     const result = await parseExtension(fixture('pen-style.js'), {url: goldenUrl('pen-style')});
     const text = serializeSnapshot(result);
     assert.equal(text.endsWith('\n'), true);
@@ -347,12 +347,12 @@ test('toSnapshot / serializeSnapshot：稳定 key 顺序 + 末尾换行', async 
     assert.deepEqual(reparsed, golden('pen-style'));
 });
 
-test('非字符串 source 抛 TypeError', async () => {
+test('Non-string source throws TypeError', async () => {
     await assert.rejects(parseExtension(42), TypeError);
 });
 
 // ---------------------------------------------------------------------------
-// 沙箱加固
+// Sandbox hardening
 // ---------------------------------------------------------------------------
 
 const probeSource = body => `(function (Scratch) {
@@ -368,7 +368,7 @@ const probeSource = body => `(function (Scratch) {
     ${body}
 })(Scratch);`;
 
-test('逃逸探测：宿主全局不可见（Web API 为 realm 本地 shim）', async () => {
+test('Escape probe: host globals invisible (Web APIs are realm-local shims)', async () => {
     const source = probeSource(`
         Scratch.vm.runtime.on('__probe', () => undefined);
         const out = {
@@ -384,9 +384,9 @@ test('逃逸探测：宿主全局不可见（Web API 为 realm 本地 shim）', 
             queueMicrotask: typeof queueMicrotask
         };
         if (Object.values(out).some(v => v !== 'undefined')) {
-            throw new Error('沙箱泄漏: ' + JSON.stringify(out));
+            throw new Error('Sandbox leak: ' + JSON.stringify(out));
         }
-        // realm 本地 shim：类型正确但与宿主无关
+        // realm-local shim: correct types but independent of the host
         const shim = {
             TextEncoder: typeof TextEncoder,
             TextDecoder: typeof TextDecoder,
@@ -396,29 +396,29 @@ test('逃逸探测：宿主全局不可见（Web API 为 realm 本地 shim）', 
         };
         if (shim.TextEncoder !== 'function' || shim.TextDecoder !== 'function' ||
             shim.window !== 'object' || shim.navigator !== 'object' || shim.btoa !== 'function') {
-            throw new Error('realm shim 缺失: ' + JSON.stringify(shim));
+            throw new Error('realm shim missing: ' + JSON.stringify(shim));
         }
-        // TextEncoder 与宿主完全无关：宿主改变编码行为不影响沙箱（内部一致性检查）
+        // TextEncoder is entirely decoupled from the host: host encoding changes do not affect the sandbox (internal consistency check)
         const encoded = new TextEncoder().encode('你好');
         if (encoded.length !== 6 || encoded[0] !== 0xE4) {
-            throw new Error('TextEncoder utf8 错误: ' + Array.from(encoded));
+            throw new Error('TextEncoder utf8 error: ' + Array.from(encoded));
         }
         if (btoa('hello') !== 'aGVsbG8=' || atob('aGVsbG8=') !== 'hello') {
-            throw new Error('btoa/atob 往返失败');
+            throw new Error('btoa/atob round-trip failed');
         }
     `);
     const result = await parseExtension(source);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
 });
 
-test('逃逸探测：constructor 链无法触达宿主 process', async () => {
+test('Escape probe: constructor chain cannot reach host process', async () => {
     const source = probeSource(`
         let hostProcess = null;
         try {
             const ctor = globalThis.constructor;
             if (ctor && ctor.constructor && typeof ctor.constructor === 'function') {
-                // realm 本地 Function 可以创建函数，但函数体在 realm 内求值，
-                // 无法读取宿主 process（realm 无此全局，typeof 为 undefined）。
+                // realm-local Function can create functions, but the function body is evaluated inside the realm,
+                // and cannot read the host process (realm has no such global, typeof is undefined).
                 const f = ctor.constructor(
                     'return typeof process !== "undefined" ? process : null'
                 );
@@ -427,13 +427,13 @@ test('逃逸探测：constructor 链无法触达宿主 process', async () => {
         } catch (e) {
             hostProcess = null;
         }
-        if (hostProcess !== null) throw new Error('constructor 链逃逸到宿主成功');
+        if (hostProcess !== null) throw new Error('constructor chain escaped to host');
     `);
     const result = await parseExtension(source);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
 });
 
-test('allowDocument: false 时 document 不可见；true 时可见（最小 stub）', async () => {
+test('allowDocument: false → document invisible; true → visible (minimal stub)', async () => {
     const withCheck = mode => probeSource(`
         if (typeof document === 'undefined') {
             throw new Error('document undefined');
@@ -441,7 +441,7 @@ test('allowDocument: false 时 document 不可见；true 时可见（最小 stub
     `);
     const noDoc = await parseExtension(probeSource(''));
     assert.equal(noDoc.ok, true, JSON.stringify(noDoc.errors));
-    // allowDocument 注入检查以 typeof 的形式放在 try 里
+    // allowDocument injection check is placed in a try as a typeof check
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'doc', getInfo: () => ({
@@ -454,7 +454,7 @@ test('allowDocument: false 时 document 不可见；true 时可见（最小 stub
         })});
         const seen = typeof document === 'undefined' ? 'none' : document.readyState;
         if (typeof document !== 'undefined' && typeof document.createElement !== 'function') {
-            throw new Error('document stub 不完整');
+            throw new Error('document stub incomplete');
         }
     })(Scratch);`;
     const withDoc = await parseExtension(src, {allowDocument: true});
@@ -464,20 +464,20 @@ test('allowDocument: false 时 document 不可见；true 时可见（最小 stub
 });
 
 // ---------------------------------------------------------------------------
-// 超时
+// Timeouts
 // ---------------------------------------------------------------------------
 
-test('exec 阶段同步死循环 → 超时错误（ok:false）', async () => {
+test('exec-phase synchronous infinite loop → timeout error (ok:false)', async () => {
     const t0 = Date.now();
     const result = await parseExtension('while (1) {}', {timeoutMs: 150});
     assert.equal(result.ok, false);
     assert.equal(result.errors.length, 1);
     assert.equal(result.errors[0].phase, 'exec');
     assert.match(result.errors[0].message, /timed out/);
-    assert.ok(Date.now() - t0 < 3000, '应该快速失败');
+    assert.ok(Date.now() - t0 < 3000, 'should fail fast');
 });
 
-test('getInfo 同步死循环 → vm 超时（phase getInfo）', async () => {
+test('getInfo synchronous infinite loop → vm timeout (phase getInfo)', async () => {
     const source = probeSource(`const g = () => { while (1) {} };`);
     const src = `(function (Scratch) {
         "use strict";
@@ -489,7 +489,7 @@ test('getInfo 同步死循环 → vm 超时（phase getInfo）', async () => {
     assert.match(result.errors[0].message, /timed out/);
 });
 
-test('getInfo async 永不 resolve → 超时（phase getInfo）', async () => {
+test('getInfo async never resolves → timeout (phase getInfo)', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'hang', getInfo: async () => {
@@ -499,14 +499,14 @@ test('getInfo async 永不 resolve → 超时（phase getInfo）', async () => {
     const result = await parseExtension(src, {timeoutMs: 150});
     assert.equal(result.ok, false);
     assert.equal(result.errors[0].phase, 'getInfo');
-    assert.match(result.errors[0].message, /getInfo\(\) 超时/);
+    assert.match(result.errors[0].message, /getInfo\(\) timed out/);
 });
 
 // ---------------------------------------------------------------------------
-// 注册形态
+// Registration forms
 // ---------------------------------------------------------------------------
 
-test('CJS 回退：module.exports 导出 → 警告 + ok:true', async () => {
+test('CJS fallback: module.exports export → warning + ok:true', async () => {
     const source = `module.exports = {
         id: 'cjsx',
         getInfo: () => ({id: 'cjsx', name: 'CJS', blocks: []})
@@ -514,10 +514,10 @@ test('CJS 回退：module.exports 导出 → 警告 + ok:true', async () => {
     const result = await parseExtension(source);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.equal(result.extensionId, 'cjsx');
-    assert.ok(result.warnings.some(w => w.includes('已回退使用 module.exports/exports 导出对象')));
+    assert.ok(result.warnings.some(w => w.includes('fell back to using the module.exports/exports object')));
 });
 
-test('旧式属性注册（registerKey）：strict 赋值 → exec 错误', async () => {
+test('Legacy property registration (registerKey): strict assignment → exec error', async () => {
     const source = `(function (Scratch) {
         "use strict";
         Scratch.extensions.registerKey = {id: 'old', getInfo: () => ({id: 'old', name: 'Old', blocks: []})};
@@ -527,17 +527,17 @@ test('旧式属性注册（registerKey）：strict 赋值 → exec 错误', asyn
     assert.equal(result.errors[0].phase, 'exec');
 });
 
-test('旧式属性写 + 无注册 → warnings 提示 + exec 错误', async () => {
+test('Legacy property write + no registration → warnings + exec error', async () => {
     const source = `Scratch.extensions.myCustomApi = function () {};`;
     const result = await parseExtension(source);
     assert.equal(result.ok, false);
     assert.equal(result.errors[0].phase, 'exec');
-    assert.match(result.errors[0].message, /未调用 Scratch\.extensions\.register/);
-    assert.ok(result.warnings.some(w => w.includes('旧式属性注册被忽略') && w.includes('myCustomApi')));
+    assert.match(result.errors[0].message, /did not call Scratch\.extensions\.register/);
+    assert.ok(result.warnings.some(w => w.includes('legacy property registration') && w.includes('myCustomApi')));
 });
 
-test('getInfo 返回 null → design 错误（不宽容）', async () => {
-    const source = probeSource(''); // 标准注册，但 getInfo 返回 null 的变体在下面
+test('getInfo returns null → design error (not tolerated)', async () => {
+    const source = probeSource(''); // standard registration, but the getInfo-returns-null variant is below
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'nul', getInfo: () => null});
@@ -545,10 +545,10 @@ test('getInfo 返回 null → design 错误（不宽容）', async () => {
     const result = await parseExtension(src);
     assert.equal(result.ok, false);
     assert.equal(result.errors[0].phase, 'getInfo');
-    assert.match(result.errors[0].message, /返回 null\/非对象/);
+    assert.match(result.errors[0].message, /returned null\/non-object/);
 });
 
-test('getInfo 抛异常 → getInfo 阶段错误', async () => {
+test('getInfo throws → getInfo-phase error', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'boom', getInfo: () => { throw new Error('kaboom'); }});
@@ -559,7 +559,7 @@ test('getInfo 抛异常 → getInfo 阶段错误', async () => {
     assert.match(result.errors[0].message, /kaboom/);
 });
 
-test('text_upload / texture_upload → 沙箱不支持错误', async () => {
+test('text_upload / texture_upload → sandbox unsupported error', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'tx', getInfo: () => {
@@ -570,10 +570,10 @@ test('text_upload / texture_upload → 沙箱不支持错误', async () => {
     const result = await parseExtension(src);
     assert.equal(result.ok, false);
     assert.equal(result.errors[0].phase, 'getInfo');
-    assert.match(result.errors[0].message, /text_upload 在沙箱中不支持/);
+    assert.match(result.errors[0].message, /text_upload is not supported/);
 });
 
-test('多注册：仅首个生效 + 警告', async () => {
+test('Multiple registrations: only first takes effect + warning', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'first', getInfo: () => ({id: 'first', name: 'First', blocks: []})});
@@ -582,25 +582,25 @@ test('多注册：仅首个生效 + 警告', async () => {
     const result = await parseExtension(src);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.equal(result.extensionId, 'first');
-    assert.ok(result.warnings.some(w => w.includes('仅首个注册生效')));
+    assert.ok(result.warnings.some(w => w.includes('only the first registration takes effect')));
 });
 
-test('未知 Scratch.extensions API 读取 → 警告；旧式 stub 调用不崩溃', async () => {
+test('Unknown Scratch.extensions API read → warning; legacy stub call does not crash', async () => {
     const src = `(function (Scratch) {
         "use strict";
-        const missing = Scratch.extensions.somethingNew; // 读取未知成员：警告，返回 undefined
+        const missing = Scratch.extensions.somethingNew; // reading unknown member: warning, returns undefined
         Scratch.extensions.importKey('k', 'v');
         Scratch.extensions.translate('x');
         Scratch.extensions.register({id: 'warny', getInfo: () => ({id: 'warny', name: 'W', blocks: []})});
     })(Scratch);`;
     const result = await parseExtension(src);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
-    assert.ok(result.warnings.some(w => w.includes('无法识别的扩展 API：Scratch.extensions.somethingNew')));
-    assert.ok(result.warnings.some(w => w.includes('无法识别的扩展 API 被 stub：Scratch.extensions.importKey')));
-    assert.ok(result.warnings.some(w => w.includes('无法识别的扩展 API 被 stub：Scratch.extensions.translate')));
+    assert.ok(result.warnings.some(w => w.includes('Unrecognized extension API: Scratch.extensions.somethingNew')));
+    assert.ok(result.warnings.some(w => w.includes('Unrecognized extension API stubbed: Scratch.extensions.importKey')));
+    assert.ok(result.warnings.some(w => w.includes('Unrecognized extension API stubbed: Scratch.extensions.translate')));
 });
 
-test('translate({id, default}) 与参数替换', async () => {
+test('translate({id, default}) with argument substitution', async () => {
     const src = `(function (Scratch) {
         "use strict";
         const name = Scratch.translate({id: 'ext.name', default: 'Hello {NAME}'}, {NAME: 'world'});
@@ -616,10 +616,10 @@ test('translate({id, default}) 与参数替换', async () => {
 });
 
 // ---------------------------------------------------------------------------
-// 归一化错误
+// Normalization errors
 // ---------------------------------------------------------------------------
 
-test('非法 id → normalize 错误（不宽容）', async () => {
+test('Illegal id → normalize error (not tolerated)', async () => {
     const src = probeSource(`const x = 1;`);
     const bad = `(function (Scratch) {
         "use strict";
@@ -631,7 +631,7 @@ test('非法 id → normalize 错误（不宽容）', async () => {
     assert.match(result.errors[0].message, /Invalid extension id/);
 });
 
-test('缺 opcode 的积木 → Missing opcode for block 错误', async () => {
+test('Block missing opcode → Missing opcode for block error', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'mop', getInfo: () => ({
@@ -645,7 +645,7 @@ test('缺 opcode 的积木 → Missing opcode for block 错误', async () => {
     assert.match(result.errors[0].message, /Missing opcode for block/);
 });
 
-test('未知菜单 → normalize 错误', async () => {
+test('Unknown menu → normalize error', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'um', getInfo: () => ({
@@ -659,10 +659,10 @@ test('未知菜单 → normalize 错误', async () => {
     const result = await parseExtension(src);
     assert.equal(result.ok, false);
     assert.equal(result.errors[0].phase, 'normalize');
-    assert.match(result.errors[0].message, /未知菜单/);
+    assert.match(result.errors[0].message, /Unknown menu/);
 });
 
-test('XML 积木与 "---" 分隔符不进快照；label 保留', async () => {
+test('XML blocks and "---" separators do not enter snapshot; label kept', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'sep', getInfo: () => ({
@@ -682,7 +682,7 @@ test('XML 积木与 "---" 分隔符不进快照；label 保留', async () => {
     assert.equal(result.descriptor.blocks[0].text, 'My label');
 });
 
-test('isDynamic → mutation 携带 blockInfo；常规积木 mutation 为 null', async () => {
+test('isDynamic → mutation carries blockInfo; regular block mutation is null', async () => {
     const src = `(function (Scratch) {
         "use strict";
         Scratch.extensions.register({id: 'dyn', getInfo: () => ({
@@ -707,7 +707,7 @@ test('isDynamic → mutation 携带 blockInfo；常规积木 mutation 为 null',
 // requireScript
 // ---------------------------------------------------------------------------
 
-test('requireScript data: URI：远程代码注册扩展', async () => {
+test('requireScript data: URI: remote code registers extension', async () => {
     const script = `Scratch.extensions.register({id: 'ds', getInfo: () => ({id: 'ds', name: 'DS', blocks: []})});`;
     const b64 = Buffer.from(script, 'utf8').toString('base64');
     const source = `(function (Scratch) {
@@ -717,10 +717,10 @@ test('requireScript data: URI：远程代码注册扩展', async () => {
     const result = await parseExtension(source);
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.equal(result.extensionId, 'ds');
-    assert.ok(result.warnings.some(w => w.includes('requireScript: 已执行 data: URI')));
+    assert.ok(result.warnings.some(w => w.includes('requireScript: executed data: URI')));
 });
 
-test('requireScript cacheDir 相对路径（.js 扩展名回退）', async () => {
+test('requireScript cacheDir relative path (.js extension fallback)', async () => {
     const dir = path.join(process.env.TMPDIR || '/tmp', `scratch-sandbox-test-${Date.now()}`);
     mkdirSync(dir, {recursive: true});
     try {
@@ -732,13 +732,13 @@ test('requireScript cacheDir 相对路径（.js 扩展名回退）', async () =>
         const result = await parseExtension(source, {cacheDir: dir});
         assert.equal(result.ok, true, JSON.stringify(result.errors));
         assert.equal(result.extensionId, 'fromcache');
-        assert.ok(result.warnings.some(w => w.includes('已加载 helper.js')));
+        assert.ok(result.warnings.some(w => w.includes('loaded helper.js')));
     } finally {
         rmSync(dir, {recursive: true, force: true});
     }
 });
 
-test('requireScript 路径越界被拒绝', async () => {
+test('requireScript path escape rejected', async () => {
     const dir = path.join(process.env.TMPDIR || '/tmp', `scratch-sandbox-test-${Date.now()}`);
     mkdirSync(dir, {recursive: true});
     try {
@@ -749,13 +749,13 @@ test('requireScript 路径越界被拒绝', async () => {
         const result = await parseExtension(source, {cacheDir: dir});
         assert.equal(result.ok, false);
         assert.equal(result.errors[0].phase, 'exec');
-        assert.match(result.errors[0].message, /路径越界/);
+            assert.match(result.errors[0].message, /path escapes sandbox/);
     } finally {
         rmSync(dir, {recursive: true, force: true});
     }
 });
 
-test('requireScript 绝对 URL 但无 fetch → 网络已禁用', async () => {
+test('requireScript absolute URL without fetch → network disabled', async () => {
     const source = `(function (Scratch) {
         "use strict";
         Scratch.vm.requireScript('https://example.com/ext.js');
@@ -763,10 +763,10 @@ test('requireScript 绝对 URL 但无 fetch → 网络已禁用', async () => {
     const result = await parseExtension(source);
     assert.equal(result.ok, false);
     assert.equal(result.errors[0].phase, 'exec');
-    assert.match(result.errors[0].message, /网络已禁用/);
+    assert.match(result.errors[0].message, /Network disabled/);
 });
 
-test('requireScript 绝对 URL + 自定义 fetch → 加载成功', async () => {
+test('requireScript absolute URL + custom fetch → load succeeds', async () => {
     const fetched = [];
     const fetchImpl = url => {
         fetched.push(url);
@@ -780,10 +780,10 @@ test('requireScript 绝对 URL + 自定义 fetch → 加载成功', async () => 
     assert.equal(result.ok, true, JSON.stringify(result.errors));
     assert.equal(result.extensionId, 'net');
     assert.deepEqual(fetched, ['https://example.com/ext.js']);
-    assert.ok(result.warnings.some(w => w.includes('已加载 https://example.com/ext.js')));
+        assert.ok(result.warnings.some(w => w.includes('loaded https://example.com/ext.js')));
 });
 
-test('requireScript 缓存中找不到 → 报错', async () => {
+test('requireScript not found in cache → error', async () => {
     const dir = path.join(process.env.TMPDIR || '/tmp', `scratch-sandbox-test-${Date.now()}`);
     mkdirSync(dir, {recursive: true});
     try {
@@ -793,27 +793,27 @@ test('requireScript 缓存中找不到 → 报错', async () => {
         })(Scratch);`;
         const result = await parseExtension(source, {cacheDir: dir});
         assert.equal(result.ok, false);
-        assert.match(result.errors[0].message, /缓存中找不到/);
+        assert.match(result.errors[0].message, /not found in cache/);
     } finally {
         rmSync(dir, {recursive: true, force: true});
     }
 });
 
-test('requireScript 相对路径但无 cacheDir → 网络已禁用', async () => {
+test('requireScript relative path without cacheDir → network disabled', async () => {
     const source = `(function (Scratch) {
         "use strict";
         Scratch.vm.requireScript('helper.js');
     })(Scratch);`;
     const result = await parseExtension(source);
     assert.equal(result.ok, false);
-    assert.match(result.errors[0].message, /需要 cacheDir/);
+    assert.match(result.errors[0].message, /requires cacheDir/);
 });
 
 // ---------------------------------------------------------------------------
-// 稳定性
+// Stability
 // ---------------------------------------------------------------------------
 
-test('幂等性：同一源码两次解析 → 快照逐字节一致', async () => {
+test('Idempotency: same source parsed twice → byte-identical snapshots', async () => {
     const source = fixture('tw-menu.js');
     const [a, b] = await Promise.all([
         parseExtension(source, {url: goldenUrl('tw-menu')}),
@@ -824,17 +824,17 @@ test('幂等性：同一源码两次解析 → 快照逐字节一致', async () 
 });
 
 // ---------------------------------------------------------------------------
-// unsandboxed 选项
+// unsandboxed option
 // ---------------------------------------------------------------------------
 
-test('unsandboxed: false → 守卫扩展抛错', async () => {
+test('unsandboxed: false → guarded extension errors', async () => {
     const source = fixture('unsandboxed-guard.js');
     const result = await parseExtension(source, {timeoutMs: 5000});
     assert.equal(result.ok, false);
     assert.match(result.errors[0].message, /must be run unsandboxed/);
 });
 
-test('unsandboxed: true → 守卫扩展通过并正常解析', async () => {
+test('unsandboxed: true → guarded extension passes and parses normally', async () => {
     const source = fixture('unsandboxed-guard.js');
     const result = await parseExtension(source, {timeoutMs: 5000, unsandboxed: true});
     assert.equal(result.ok, true, result.errors[0]?.message);

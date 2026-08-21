@@ -1,8 +1,8 @@
 /**
- * TW 非标准扩展 fixture：颜色默认值、angle、matrix、note、boolean 参数类型，
- * 以及 hat/event/loop 积木、label、分隔符。
+ * TW non-standard-extension fixture: color defaults, angle/matrix/note/boolean argument types,
+ * plus hat/event/loop blocks, label, and separator.
  *
- * 黄金基线取数方式同 pen-style.js 头注释。
+ * The golden baseline was derived the same way as described in the pen-style.js header comment.
  */
 (function (Scratch) {
   "use strict";

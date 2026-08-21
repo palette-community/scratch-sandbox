@@ -1,20 +1,20 @@
 /**
- * 简易 JS 混淆器（无第三方依赖）。
+ * Simple JS obfuscator (no third-party dependencies).
  *
- * 变换：
- *  1. 删除注释（行注释 // 与块注释 /* *\/，跟踪引号状态避免误删字符串内 //）
- *  2. 字符串字面量转义变体：单/双引号字符串内每个字符用 \xNN 或 \uNNNN 表示；
- *     引号互换（'↔"）；template literal 保持原样（${} 插值复杂，不处理）
- *  3. 标识符重命名：对文件内 var/let/const/function/class 声明的绑定名
- *     统一改为 _obf_N（同名绑定统一映射）；保留全局白名单与属性访问（.foo）不动
- *  4. 空白压缩：token 间最多一个空格；保留必要间距防止 token 粘连
+ * Transformations:
+ *  1. Remove comments (line comments // and block comments /* *\/, tracking quote state to avoid stripping // inside strings)
+ *  2. String literal escape variants: every character inside single/double-quoted strings is expressed as \xNN or \uNNNN;
+ *     swap the quote ('↔"); template literals are left intact (${} interpolation is complex, not handled)
+ *  3. Identifier renaming: binding names declared with var/let/const/function/class in the file
+ *     are uniformly renamed to _obf_N (same-name bindings mapped consistently); the global whitelist and property access (.foo) are untouched
+ *  4. Whitespace compression: at most one space between tokens; keep the necessary spacing to prevent token coalescing
  *
- * 不做：作用域精确分析（全文件同名统一改名）、template literal 转义、regex 字面量修改。
- * 目标：验证 parseExtension 不依赖源码格式/注释/字符串字面量写法/局部变量名。
+ * Not done: precise scope analysis (same-name rename across the whole file), template literal escaping, regex literal modification.
+ * Goal: verify parseExtension does not depend on source formatting/comments/string-literal style/local variable names.
  */
 
 const GLOBAL_WHITELIST = new Set([
-    // JS 内建
+    // JS built-ins
     'undefined', 'null', 'true', 'false', 'NaN', 'Infinity',
     'Array', 'Object', 'String', 'Number', 'Boolean', 'Function',
     'Math', 'JSON', 'Date', 'Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'EvalError', 'URIError',
@@ -24,12 +24,12 @@ const GLOBAL_WHITELIST = new Set([
     'ArrayBuffer', 'DataView', 'Uint8Array', 'Uint8ClampedArray', 'Int8Array',
     'Uint16Array', 'Int16Array', 'Uint32Array', 'Int32Array', 'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array',
     'BigInt', 'Intl', 'WeakRef', 'FinalizationRegistry',
-    // 保留字
+    // Reserved words
     'var', 'let', 'const', 'function', 'return', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default',
     'break', 'continue', 'new', 'delete', 'typeof', 'instanceof', 'void', 'this', 'throw', 'try', 'catch', 'finally',
     'class', 'extends', 'super', 'import', 'export', 'from', 'as', 'async', 'await', 'yield', 'of', 'in',
     'static', 'get', 'set', 'with', 'debugger', 'arguments',
-    // 浏览器/Node 全局（沙箱或宿主提供）
+    // Browser/Node globals (provided by the sandbox or host)
     'Scratch', 'module', 'exports', 'require', 'globalThis', 'window', 'self', 'document', 'navigator', 'location',
     'console', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate',
     'queueMicrotask', 'structuredClone', 'fetch', 'XMLHttpRequest', 'URL', 'URLSearchParams',
@@ -61,7 +61,7 @@ function tokenize(source) {
     while (i < len) {
         const c = source[i];
 
-        // 空白
+        // whitespace
         if (c === ' ' || c === '\t' || c === '\n' || c === '\r') {
             let j = i;
             while (j < len && /\s/.test(source[j])) j++;
@@ -70,7 +70,7 @@ function tokenize(source) {
             continue;
         }
 
-        // 行注释
+        // line comment
         if (c === '/' && source[i + 1] === '/') {
             let j = i + 2;
             while (j < len && source[j] !== '\n') j++;
@@ -79,7 +79,7 @@ function tokenize(source) {
             continue;
         }
 
-        // 块注释
+        // block comment
         if (c === '/' && source[i + 1] === '*') {
             let j = i + 2;
             while (j < len && !(source[j] === '*' && source[j + 1] === '/')) j++;
@@ -89,7 +89,7 @@ function tokenize(source) {
             continue;
         }
 
-        // 字符串：单引号
+        // string: single quote
         if (c === "'") {
             let j = i + 1;
             while (j < len) {
@@ -102,7 +102,7 @@ function tokenize(source) {
             continue;
         }
 
-        // 字符串：双引号
+        // string: double quote
         if (c === '"') {
             let j = i + 1;
             while (j < len) {
@@ -115,14 +115,14 @@ function tokenize(source) {
             continue;
         }
 
-        // 模板字符串
+        // template string
         if (c === '`') {
             let j = i + 1;
             while (j < len) {
                 if (source[j] === '\\') { j += 2; continue; }
                 if (source[j] === '`') { j++; break; }
                 if (source[j] === '$' && source[j + 1] === '{') {
-                    // 跳过 ${...} 嵌套（简单大括号匹配）
+                    // skip ${...} nesting (simple brace matching)
                     let depth = 1;
                     j += 2;
                     while (j < len && depth > 0) {
@@ -130,7 +130,7 @@ function tokenize(source) {
                         else if (source[j] === '}') depth--;
                         if (source[j] === '\\') { j += 2; continue; }
                         if (source[j] === '`') {
-                            // 嵌套模板
+                            // nested template
                             let k = j + 1;
                             while (k < len) {
                                 if (source[k] === '\\') { k += 2; continue; }
@@ -151,9 +151,9 @@ function tokenize(source) {
             continue;
         }
 
-        // 正则字面量（启发式：前面非标识符/数字/')' ']'，且 '/' 后非空格）
+        // regex literal (heuristic: preceded by neither identifier/digit/')' ']', and '/' not followed by whitespace)
         if (c === '/' && i > 0) {
-            // 检查前一个非空白 token 是否可能是表达式结尾
+            // check whether the previous non-whitespace token could end an expression
             let prev = tokens.length - 1;
             while (prev >= 0 && tokens[prev].type === 'ws') prev--;
             const prevTok = prev >= 0 ? tokens[prev] : null;
@@ -164,7 +164,7 @@ function tokenize(source) {
             );
             const nextCh = source[i + 1];
             if (!prevEndsExpr && nextCh && nextCh !== ' ' && nextCh !== '\n' && nextCh !== '*' && nextCh !== '/') {
-                // 尝试匹配正则
+                // try to match a regex
                 let j = i + 1;
                 let inClass = false;
                 while (j < len) {
@@ -175,7 +175,7 @@ function tokenize(source) {
                     if (source[j] === '\n') break;
                     j++;
                 }
-                // 吃 flags
+                // consume flags
                 while (j < len && /[gimsuy]/.test(source[j])) j++;
                 tokens.push({type: 'regex', value: source.slice(i, j)});
                 i = j;
@@ -183,7 +183,7 @@ function tokenize(source) {
             }
         }
 
-        // 标识符
+        // identifier
         if (isIdentStart(c)) {
             let j = i + 1;
             while (j < len && isIdentPart(source[j])) j++;
@@ -192,11 +192,11 @@ function tokenize(source) {
             continue;
         }
 
-        // 数字
+        // number
         if (isDigit(c) || (c === '.' && isDigit(source[i + 1]))) {
             let j = i + 1;
             while (j < len && /[0-9a-fA-FxXoObBeE._+\-]/.test(source[j])) {
-                // 防止吃掉太多（如 1.toString）—— 简化：吃到非数字字符
+                // avoid eating too much (e.g. 1.toString) — simplify: stop at the first non-numeric char
                 if (source[j] === '.' && source[j - 1] === '.') break;
                 if (/[+\-]/.test(source[j]) && !/[eE]/.test(source[j - 1])) break;
                 j++;
@@ -206,7 +206,7 @@ function tokenize(source) {
             continue;
         }
 
-        // 标点
+        // punctuation
         tokens.push({type: 'punct', value: c});
         i++;
     }
@@ -214,7 +214,7 @@ function tokenize(source) {
     return tokens;
 }
 
-// 收集需要重命名的声明名
+// Collect declaration names that need renaming
 function collectDeclarations(tokens) {
     const decls = new Set();
     const declKeywords = new Set(['var', 'let', 'const', 'function', 'class']);
@@ -225,7 +225,7 @@ function collectDeclarations(tokens) {
 
         // var/let/const NAME
         if (declKeywords.has(tok.value)) {
-            // 找下一个非空白 token
+            // find the next non-ws token
             let j = i + 1;
             while (j < tokens.length && tokens[j].type === 'ws') j++;
             if (j < tokens.length && tokens[j].type === 'ident' && !RESERVED.has(tokens[j].value)) {
@@ -235,7 +235,7 @@ function collectDeclarations(tokens) {
         }
 
         // function NAME(
-        // 已被上面的 var/let/const/function 分支覆盖
+        // already covered by the var/let/const/function branch above
 
         // catch (NAME)
         if (tok.value === 'catch') {
@@ -251,12 +251,12 @@ function collectDeclarations(tokens) {
         }
     }
 
-    // 移除白名单
+    // drop whitelisted names
     for (const w of GLOBAL_WHITELIST) decls.delete(w);
     return decls;
 }
 
-// 构建重命名映射
+// Build the rename map
 function buildRenameMap(decls) {
     const map = new Map();
     let n = 0;
@@ -266,9 +266,9 @@ function buildRenameMap(decls) {
     return map;
 }
 
-// 转义字符串字面量内容
+// Escape string literal content
 function escapeStringContent(raw) {
-    // raw 包含引号，如 'hello' 或 "world"
+    // raw includes the quotes, e.g. 'hello' or "world"
     const quote = raw[0];
     const content = raw.slice(1, -1);
     let out = '';
@@ -276,7 +276,7 @@ function escapeStringContent(raw) {
         const ch = content[i];
         const code = content.charCodeAt(i);
         if (ch === '\\') {
-            // 保留转义序列
+            // keep escape sequences
             out += ch + (content[i + 1] || '');
             i++;
             continue;
@@ -287,7 +287,7 @@ function escapeStringContent(raw) {
             out += '\\u' + code.toString(16).padStart(4, '0');
         }
     }
-    // 互换引号
+    // swap the quote
     const newQuote = quote === "'" ? '"' : "'";
     return newQuote + out + newQuote;
 }
@@ -297,15 +297,15 @@ export function obfuscate(source) {
     const decls = collectDeclarations(tokens);
     const renameMap = buildRenameMap(decls);
 
-    // 是否在前一个 token 后面做属性访问（.ident 不重命名）
+    // whether the previous token is a property access (.ident is not renamed)
     const out = [];
     for (let i = 0; i < tokens.length; i++) {
         const tok = tokens[i];
 
-        if (tok.type === 'comment') continue; // 删除注释
+        if (tok.type === 'comment') continue; // remove comments
 
         if (tok.type === 'ws') {
-            // 压缩为单个空格（保留换行→空格）
+            // compress to a single space (newlines preserved as a space)
             out.push(' ');
             continue;
         }
@@ -348,11 +348,11 @@ export function obfuscate(source) {
 
     let result = out.join('');
 
-    // 清理：多个连续空格压缩为一个
+    // cleanup: collapse runs of consecutive spaces into one
     result = result.replace(/ {2,}/g, ' ');
-    // 清理：行首/行尾空格
+    // cleanup: trim leading/trailing space per line
     result = result.split('\n').map(l => l.trim()).filter(l => l.length > 0).join('\n');
-    // 压缩空行
+    // collapse empty lines
     result = result.replace(/\n{2,}/g, '\n');
 
     return result;

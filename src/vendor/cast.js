@@ -1,6 +1,6 @@
 /**
  * @fileoverview
- * Vendored copy of TurboWarp/scratch-vm `src/util/cast.js`（上游仓库 Mozilla Public License 2.0）。
+ * Vendored copy of TurboWarp/scratch-vm `src/util/cast.js` (upstream is Mozilla Public License 2.0).
  *
  * - Upstream: https://github.com/TurboWarp/scratch-vm (MPL-2.0)
  * - Upstream commit: c4823421 ("Fix toggleScript confusion when block ID is reused across targets (#347)")

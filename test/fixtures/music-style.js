@@ -1,11 +1,11 @@
 /**
- * music 风格官方标准扩展 fixture。
+ * music-style official standard-extension fixture.
  *
- * 元数据与 TurboWarp/scratch-vm commit c4823421
- * `src/extensions/scratch3_music/index.js`（MIT）的 getInfo() 一致（去掉实现函数，
- * formatMessage 与菜单构建函数的结果已内联）。blockIconURI/menuIconURI 为 music 原版。
+ * Metadata matches the getInfo() of TurboWarp/scratch-vm commit c4823421
+ * `src/extensions/scratch3_music/index.js` (MIT) (implementation functions removed,
+ * formatMessage and menu-building results inlined). blockIconURI/menuIconURI are the original music icons.
  *
- * 黄金基线（music-style.golden.json）取数方式同 pen-style.js 头注释。
+ * The golden baseline (music-style.golden.json) was derived the same way as described in the pen-style.js header comment.
  */
 (function (Scratch) {
   "use strict";

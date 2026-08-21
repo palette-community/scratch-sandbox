@@ -1,11 +1,11 @@
 /**
- * 现代 TW 模板风格 fixture：Scratch.translate.setup() 全语言字典 + {id, default} 块文本。
+ * Modern TW template-style fixture: Scratch.translate.setup() full-language dictionary + {id, default} block text.
  *
- * 字典捕获语义对齐 vm `tw-l10n.js`：setup() 整体替换 {locale: {id: text}}；
- * 查找规则：显式 message.id，否则 generateId `_${default}`；未命中回退 default。
- * textI18n 恒含 'en' + 字典各语言；zh-tw 未提供 'twi.whenFlag' → 回退 default。
+ * Dictionary capture semantics align with vm `tw-l10n.js`: setup() replaces the whole {locale: {id: text}} map;
+ * lookup rule: explicit message.id, otherwise generateId `_${default}`; on miss fall back to default.
+ * textI18n always includes 'en' + each dictionary language; zh-tw omits 'twi.whenFlag' → falls back to default.
  *
- * 黄金基线（tw-i18n.golden.json）取数方式同 pen-style.js 头注释。
+ * The golden baseline (tw-i18n.golden.json) was derived the same way as described in the pen-style.js header comment.
  */
 (function (Scratch) {
   "use strict";

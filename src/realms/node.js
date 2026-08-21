@@ -1,7 +1,7 @@
 /**
- * node:vm 后端：隔离 context 执行（原 sandbox.js 逻辑）。
+ * node:vm backend: isolated context execution (former sandbox.js logic).
  *
- * 在 Node 环境使用 node:vm 创建独立 realm，注入 Scratch API shim。
+ * Uses node:vm in a Node environment to create an isolated realm and inject the Scratch API shim.
  */
 
 import vm from 'node:vm';
@@ -62,7 +62,7 @@ export const createNodeRealm = options => {
                 try {
                     fn(...args);
                 } catch (e) {
-                    warn(`沙箱定时器回调出错: ${e && e.message ? e.message : String(e)}`);
+                    warn(`Sandbox timer callback error: ${e && e.message ? e.message : String(e)}`);
                 }
             }
         }, Math.max(0, Number(ms) || 0));
@@ -90,12 +90,12 @@ export const createNodeRealm = options => {
 
     const requireScript = url => {
         if (typeof url !== 'string' || url.length === 0) {
-            throw new Error('Scratch.vm.requireScript 要求非空字符串 URL');
+            throw new Error('Scratch.vm.requireScript requires a non-empty string URL');
         }
         if (url.startsWith('data:')) {
             const code = decodeDataUri(url);
             runRequiredScript(code, url);
-            warn(`requireScript: 已执行 data: URI（sha256 ${sha256hexSync(code)}）`);
+            warn(`requireScript: executed data: URI (sha256 ${sha256hexSync(code)})`);
             return Promise.resolve();
         }
 
@@ -109,26 +109,26 @@ export const createNodeRealm = options => {
 
         if (isAbsolute) {
             if (!fetchImpl) {
-                throw new Error(`网络已禁用（未提供 fetch，无法加载绝对 URL: ${url}）`);
+                throw new Error(`Network disabled (no fetch provided, cannot load absolute URL: ${url})`);
             }
             return (async () => {
                 const response = await fetchImpl(url);
                 if (!response || typeof response.text !== 'function') {
-                    throw new Error(`requireScript: fetch() 返回值缺少 text()（${url}）`);
+                    throw new Error(`requireScript: fetch() returned value missing text() (${url})`);
                 }
                 const text = await response.text();
                 runRequiredScript(text, url);
-                warn(`requireScript: 已加载 ${url}（sha256 ${sha256hexSync(text)}）`);
+                warn(`requireScript: loaded ${url} (sha256 ${sha256hexSync(text)})`);
             })();
         }
 
         if (!cacheDir) {
-            throw new Error(`网络已禁用（相对路径 ${url} 需要 cacheDir）`);
+            throw new Error(`Network disabled (relative path ${url} requires cacheDir)`);
         }
         const base = path.resolve(cacheDir);
         let filePath = path.resolve(base, url);
         if (!(filePath === base || filePath.startsWith(`${base}${path.sep}`))) {
-            throw new Error(`requireScript: 路径越界（不允许访问 cacheDir 之外: ${url}）`);
+            throw new Error(`requireScript: path escapes sandbox (not allowed to access outside cacheDir: ${url})`);
         }
         if (!existsSync(filePath) && path.extname(filePath) === '') {
             const alt = `${filePath}.js`;
@@ -137,11 +137,11 @@ export const createNodeRealm = options => {
             }
         }
         if (!existsSync(filePath)) {
-            throw new Error(`requireScript: 缓存中找不到 ${url}（cacheDir: ${cacheDir}）`);
+            throw new Error(`requireScript: not found in cache ${url} (cacheDir: ${cacheDir})`);
         }
         const code = readFileSync(filePath, 'utf8');
         runRequiredScript(code, filePath);
-        warn(`requireScript: 已加载 ${path.relative(base, filePath)}（sha256 ${sha256hexSync(code)}）`);
+        warn(`requireScript: loaded ${path.relative(base, filePath)} (sha256 ${sha256hexSync(code)})`);
         return Promise.resolve();
     };
 
@@ -163,10 +163,10 @@ export const createNodeRealm = options => {
     const vmStub = {
         requireScript,
         text_upload: () => {
-            throw new Error('Scratch.vm.text_upload 在沙箱中不支持（沙箱不支持）');
+            throw new Error('Scratch.vm.text_upload is not supported in the sandbox');
         },
         texture_upload: () => {
-            throw new Error('Scratch.vm.texture_upload 在沙箱中不支持（沙箱不支持）');
+            throw new Error('Scratch.vm.texture_upload is not supported in the sandbox');
         },
         runtime: runtimeStub,
         renderer: context.__sbRenderer,
@@ -186,18 +186,18 @@ export const createNodeRealm = options => {
     const extensionsTarget = {};
     for (const name of EXTENSIONS_STUBS) {
         extensionsTarget[name] = function legacyStub () {
-            warn(`无法识别的扩展 API 被 stub：Scratch.extensions.${name}（调用被忽略，返回 undefined）`);
+            warn(`Unrecognized extension API stubbed: Scratch.extensions.${name} (call ignored, returns undefined)`);
             return undefined;
         };
     }
     extensionsTarget.unsandboxed = !!unsandboxed;
     const onRegister = descriptor => {
         if (!isExtensionLike(descriptor)) {
-            warn('Scratch.extensions.register 收到的对象缺少 getInfo()/id，将被忽略');
+            warn('Scratch.extensions.register received an object missing getInfo()/id; it will be ignored');
             return;
         }
         if (state.registered.length > 0) {
-            warn('Scratch.extensions.register 被多次调用，仅首个注册生效');
+            warn('Scratch.extensions.register called multiple times; only the first registration takes effect');
             return;
         }
         state.registered.push(descriptor);
@@ -218,7 +218,7 @@ export const createNodeRealm = options => {
             if (Object.prototype.hasOwnProperty.call(target, prop)) {
                 return Reflect.get(target, prop, receiver);
             }
-            warnOnce(`无法识别的扩展 API：Scratch.extensions.${prop}（返回 undefined）`);
+            warnOnce(`Unrecognized extension API: Scratch.extensions.${prop} (returns undefined)`);
             return undefined;
         },
         set (target, prop, value) {
@@ -339,7 +339,7 @@ export const createNodeRealm = options => {
                     globalThis.clearTimeout(id);
                     globalThis.clearInterval(id);
                 } catch (e) {
-                    // 忽略
+                    // ignore
                 }
             }
             timerIds.clear();
@@ -347,6 +347,6 @@ export const createNodeRealm = options => {
     };
 };
 
-// Node 环境下同步 SHA-256（requireScript 日志用）
+// Synchronous SHA-256 in a Node environment (for requireScript logging)
 import {createHash as _createHash} from 'node:crypto';
 const sha256hexSync = text => _createHash('sha256').update(text, 'utf8').digest('hex');
