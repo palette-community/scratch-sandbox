@@ -1,7 +1,7 @@
 {
   "name": "scratch-sandbox",
   "version": "0.1.0",
-  "description": "Parse Scratch/TurboWarp extension JS source to extract block metadata (blockInfo snapshots) for scratch-toolchain .sb rendering",
+  "description": "Parse Scratch/TurboWarp extension JS source to extract block metadata (blockInfo snapshots) for scratch-toolchain .sb rendering and scratchblocks block-image generation",
   "type": "module",
   "main": "src/index.js",
   "exports": {

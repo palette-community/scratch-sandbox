@@ -1,8 +1,10 @@
 # scratch-sandbox
 
 Execute Scratch/TurboWarp extension JS source code in a sandbox, extracting block metadata
-(blockInfo snapshots) for [scratch-toolchain](https://github.com/palette-community/scratch-toolchain)'s
-extension-height `.sb` text rendering. Zero runtime dependencies, Node >= 18 / modern browser, pure ESM.
+(blockInfo snapshots). Used by [scratch-toolchain](https://github.com/palette-community/scratch-toolchain)
+for extension-height `.sb` text rendering, and by
+[scratchblocks](https://github.com/palette-community/scratchblocks) to create Scratch block images
+from text with support for extensions added. Zero runtime dependencies, Node >= 18 / modern browser, pure ESM.
 
 **Dual backend**: automatically selects `node:vm` (Node) or sandboxed `<iframe>` (browser) —
 the `parseExtension()` API is identical in both environments.

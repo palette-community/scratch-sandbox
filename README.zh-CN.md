@@ -1,8 +1,9 @@
 # scratch-sandbox
 
-在沙箱中执行 Scratch/TurboWarp 扩展 JS 源码，提取积木元数据（blockInfo 快照），
-服务于 [scratch-toolchain](https://github.com/palette-community/scratch-toolchain) 的扩展高度
-`.sb` 文本渲染。零运行时依赖，Node >= 18 / 现代浏览器，纯 ESM。
+在沙箱中执行 Scratch/TurboWarp 扩展 JS 源码，提取积木元数据（blockInfo 快照）。
+被 [scratch-toolchain](https://github.com/palette-community/scratch-toolchain) 用于扩展高度
+`.sb` 文本渲染，也被 [scratchblocks](https://github.com/palette-community/scratchblocks) 用于
+从文本创建 Scratch 积木图片（支持扩展）。零运行时依赖，Node >= 18 / 现代浏览器，纯 ESM。
 
 **双后端**：自动选择 `node:vm`（Node）或 sandboxed `<iframe>`（浏览器）——
 `parseExtension()` API 在两个环境中完全一致。
