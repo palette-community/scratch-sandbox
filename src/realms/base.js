@@ -90,6 +90,11 @@ export const makeTranslate = (record, initialLocale = 'en') => {
                 resolvedIndex.set(currentLocale, new Map());
             }
             resolvedIndex.get(currentLocale).set(text, {id: String(message.id), default: String(message.default)});
+        } else if (typeof message === 'string') {
+            if (!resolvedIndex.has(currentLocale)) {
+                resolvedIndex.set(currentLocale, new Map());
+            }
+            resolvedIndex.get(currentLocale).set(text, {id: `_${defaultText}`, default: defaultText});
         }
         return text;
     };

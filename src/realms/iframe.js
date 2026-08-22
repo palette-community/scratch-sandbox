@@ -142,7 +142,7 @@ const extensions = new Proxy(extensionsTarget, {
 
 const translate = (${makeTranslate.toString()})(dict => {
     globalThis.__sbOnTranslations(dict);
-}, ${JSON.stringify(locale || 'en')});
+}, ${JSON.stringify(options.locale || 'en')});
 
 const moduleObj = {exports: {}};
 
@@ -343,7 +343,7 @@ export const createIframeRealm = options => {
             return JSON.parse(JSON.stringify(state.translations));
         },
         translatedMessages () {
-            return translate.getResolvedMessages();
+            return iframeWindow.Scratch.translate.getResolvedMessages();
         },
         cjsExports () {
             const moduleObj = iframeWindow.module;
