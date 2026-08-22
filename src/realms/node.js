@@ -236,7 +236,8 @@ export const createNodeRealm = options => {
     const translate = makeTranslate(dict => {
         state.translations = dict;
     }, locale);
-    const Scratch = Object.freeze({
+    vmStub.extensionManager.vm = vmStub;
+    const scratchTarget = {
         ArgumentType,
         BlockType,
         BlockShape,
@@ -247,6 +248,16 @@ export const createNodeRealm = options => {
         renderer: context.__sbRenderer,
         canRecordAudio: () => Promise.resolve(false),
         translate
+    };
+    const Scratch = new Proxy(scratchTarget, {
+        set (target, prop, value) {
+            if (Object.prototype.hasOwnProperty.call(target, prop)) {
+                warn(`Ignored write to built-in Scratch.${String(prop)} (sandbox stub kept)`);
+            } else {
+                target[prop] = value;
+            }
+            return true;
+        }
     });
 
     context.Scratch = Scratch;
