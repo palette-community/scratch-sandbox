@@ -214,7 +214,7 @@ const computePrefix = text => {
  * Argument slots are numbered sequentially in order of appearance; line-trailing arg-value lines
  * (joined by '\\n') are not split for now (README diff #1).
  */
-const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
+const convertLinesToEntry = (resolvedLines, blockInfo, menus, translations, recover) => {
     const args = [];
     let text = '';
     for (let i = 0; i < resolvedLines.length; i++) {
@@ -266,6 +266,26 @@ const convertLinesToEntry = (resolvedLines, blockInfo, menus) => {
                 arg.acceptReporters = acceptReporters;
             }
             arg.defaultValue = defaultValue;
+            if (
+                typeof argInfo.defaultValue === "string" &&
+                hasTranslations(translations) &&
+                recover &&
+                recover[argInfo.defaultValue]
+            ) {
+                const id = recover[argInfo.defaultValue].id;
+                const i18n = {};
+                let any = false;
+                for (const locale of ["en", ...Object.keys(translations)]) {
+                    const lm = translations[locale];
+                    if (lm && Object.prototype.hasOwnProperty.call(lm, id)) {
+                        i18n[locale] = String(lm[id]);
+                        any = true;
+                    } else {
+                        i18n[locale] = defaultValue;
+                    }
+                }
+                if (any) arg.defaultValueI18n = i18n;
+            }
             args.push(arg);
             return `%${args.length}`;
         });
@@ -287,7 +307,7 @@ const makeTextI18n = (textLines, blockInfo, menus, translations, recover) => {
     const i18n = {};
     for (const locale of locales) {
         const resolved = resolveLines(textLines, translations, locale, recover);
-        i18n[locale] = convertLinesToEntry(resolved, blockInfo, menus).text;
+        i18n[locale] = convertLinesToEntry(resolved, blockInfo, menus, translations, recover).text;
     }
     return i18n;
 };
@@ -306,7 +326,7 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations, recover, lo
 
     const textLines = Array.isArray(blockInfo.text) ? blockInfo.text : [blockInfo.text];
     const resolved = resolveLines(textLines, translations, locale, recover);
-    const {text, args} = convertLinesToEntry(resolved, blockInfo, menus);
+    const {text, args} = convertLinesToEntry(resolved, blockInfo, menus, translations, recover);
 
     // vm: blockInfo.blockIconURI || categoryInfo.blockIconURI (category is the info top level)
     const iconURI = blockInfo.blockIconURI || extensionInfo.blockIconURI || null;
