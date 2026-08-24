@@ -32,6 +32,7 @@ import {
     makeDocument,
     isExtensionLike,
     decodeDataUri,
+    protectScratchStub,
     sha256hex,
     SANDBOX_WEB_APIS,
     PREFIX
@@ -146,7 +147,10 @@ const translate = (${makeTranslate.toString()})(dict => {
 
 const moduleObj = {exports: {}};
 
-const Scratch = Object.freeze({
+const protectScratchStub = ${protectScratchStub.toString()};
+const warn = message => globalThis.__sbOnWarn(String(message));
+
+const Scratch = protectScratchStub({
     ArgumentType: ${JSON.stringify(ArgumentType)},
     BlockType: ${JSON.stringify(BlockType)},
     BlockShape: ${JSON.stringify(BlockShape)},
@@ -157,7 +161,7 @@ const Scratch = Object.freeze({
     renderer: globalThis.__sbRenderer,
     canRecordAudio: () => Promise.resolve(false),
     translate: translate
-});
+}, warn);
 
 globalThis.Scratch = Scratch;
 globalThis.console = globalThis.__sbConsole;
@@ -276,6 +280,11 @@ export const createIframeRealm = options => {
         value: dict => {
             state.translations = dict;
         },
+        writable: false, configurable: false
+    });
+
+    Object.defineProperty(iframeWindow, '__sbOnWarn', {
+        value: message => onWarn(String(message)),
         writable: false, configurable: false
     });
 

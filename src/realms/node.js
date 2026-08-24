@@ -18,6 +18,7 @@ import {
     makeDocument,
     isExtensionLike,
     decodeDataUri,
+    protectScratchStub,
     SANDBOX_WEB_APIS
 } from './base.js';
 import Cast from '../vendor/cast.js';
@@ -249,16 +250,7 @@ export const createNodeRealm = options => {
         canRecordAudio: () => Promise.resolve(false),
         translate
     };
-    const Scratch = new Proxy(scratchTarget, {
-        set (target, prop, value) {
-            if (Object.prototype.hasOwnProperty.call(target, prop)) {
-                warn(`Ignored write to built-in Scratch.${String(prop)} (sandbox stub kept)`);
-            } else {
-                target[prop] = value;
-            }
-            return true;
-        }
-    });
+    const Scratch = protectScratchStub(scratchTarget, warn);
 
     context.Scratch = Scratch;
     context.console = makeConsole(globalThis.console);

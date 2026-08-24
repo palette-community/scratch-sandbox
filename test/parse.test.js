@@ -600,6 +600,35 @@ test('Unknown Scratch.extensions API read → warning; legacy stub call does not
     assert.ok(result.warnings.some(w => w.includes('Unrecognized extension API stubbed: Scratch.extensions.translate')));
 });
 
+test('Scratch stub: built-in overrides (set/defineProperty/delete/setPrototypeOf) are blocked, new props allowed', async () => {
+    const src = `(function (Scratch) {
+        "use strict";
+        // Attempt to clobber built-ins through every mutation path; all must be ignored (not throw)
+        try { Scratch.translate = function () {}; } catch (e) {}
+        try { Object.defineProperty(Scratch, 'translate', {value: function () {}}); } catch (e) {}
+        try { delete Scratch.extensions; } catch (e) {}
+        try { Object.setPrototypeOf(Scratch, {}); } catch (e) {}
+        // Attaching a brand-new property must be allowed (extensions that hang state off Scratch)
+        Scratch.myHelper = 42;
+        // translate still works because the override above was blocked
+        Scratch.translate.setup({'zh-cn': {'g.name': '守卫'}});
+        class E {
+            getInfo () {
+                return {id: 'guardext', name: {id: 'g.name', default: 'Guard'}, blocks: []};
+            }
+        }
+        Scratch.extensions.register(new E());
+    })(Scratch);`;
+    const result = await parseExtension(src);
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    assert.equal(result.extensionId, 'guardext');
+    // built-in overrides were detected and ignored, with warnings
+    assert.ok(result.warnings.some(w => /Ignored (write|defineProperty|delete) (of )?built-in Scratch\.(translate|extensions)/.test(w)),
+        JSON.stringify(result.warnings));
+    // translate was NOT actually replaced: setup captured the dictionary
+    assert.deepEqual(result.descriptor.translations, {'zh-cn': {'g.name': '守卫'}});
+});
+
 test('translate({id, default}) with argument substitution', async () => {
     const src = `(function (Scratch) {
         "use strict";

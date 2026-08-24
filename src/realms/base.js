@@ -248,6 +248,58 @@ export const sha256hex = async text => {
 };
 
 /**
+ * Wraps the Scratch stub `builtins` object in a Proxy that lets extension code ADD new
+ * properties (so extensions that hang state/helpers off `Scratch` keep working) but blocks
+ * every attempt to override / delete / redefine a built-in member — via direct `set`,
+ * `Object.defineProperty`, `delete`, or `Object.setPrototypeOf` — warning and silently
+ * ignoring it instead of throwing (matching the old `Object.freeze` protection strength
+ * without making the object non-extensible, so valid extensions that manipulate `Scratch`
+ * do not error out and fail to load).
+ *
+ * Pure and dependency-free so it can be imported directly (node:vm) or serialized into the
+ * iframe script via `protectScratchStub.toString()` (mirrors `makeTranslate`).
+ *
+ * @param {object} builtins The sandbox's own Scratch members (ArgumentType, BlockType,
+ *   extensions, translate, vm, ...). Treated as the immutable built-in surface.
+ * @param {(msg: string) => void} warn Warning sink (realm `warn`).
+ * @returns {Proxy} The protected `Scratch` global.
+ */
+export const protectScratchStub = (builtins, warn) => {
+    const isBuiltin = prop => Object.prototype.hasOwnProperty.call(builtins, prop);
+    return new Proxy(builtins, {
+        set (target, prop, value) {
+            if (isBuiltin(prop)) {
+                warn(`Ignored write to built-in Scratch.${String(prop)} (sandbox stub kept)`);
+                return true;
+            }
+            target[prop] = value;
+            return true;
+        },
+        defineProperty (target, prop, descriptor) {
+            if (isBuiltin(prop)) {
+                warn(`Ignored defineProperty on built-in Scratch.${String(prop)} (sandbox stub kept)`);
+                return true;
+            }
+            return Reflect.defineProperty(target, prop, descriptor);
+        },
+        deleteProperty (target, prop) {
+            if (isBuiltin(prop)) {
+                warn(`Ignored delete of built-in Scratch.${String(prop)} (sandbox stub kept)`);
+                return true;
+            }
+            return Reflect.deleteProperty(target, prop);
+        },
+        setPrototypeOf (target, prototype) {
+            warn('Ignored setPrototypeOf on Scratch (sandbox stub kept)');
+            return true;
+        },
+        has (target, prop) {
+            return Object.prototype.hasOwnProperty.call(target, prop);
+        }
+    });
+};
+
+/**
  * Web API class shims defined inside the sandbox realm (pure JS string, backend-agnostic).
  * Executed via evaluate inside a node:vm context or an iframe.
  */
