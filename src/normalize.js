@@ -364,6 +364,14 @@ const convertBlock = (blockInfo, extensionInfo, menus, translations, recover, lo
     if (textI18n !== null) {
         entry.textI18n = textI18n;
     }
+    // vm: blockInfo.tooltip is localized via formatMessage (_convertBlockForScratchBlocks)
+    if (blockInfo.tooltip !== undefined && blockInfo.tooltip !== null) {
+        const tooltipI18n = makeTextI18n([blockInfo.tooltip], blockInfo, menus, translations, recover);
+        if (tooltipI18n !== null) {
+            entry.tooltip = String(localeText(blockInfo.tooltip, locale, translations, recover));
+            entry.tooltipI18n = tooltipI18n;
+        }
+    }
     return entry;
 };
 
@@ -433,6 +441,16 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
         return {extensionId: extensionInfo.id, menus: {}, blocks: [], errors};
     }
 
+    // vm: info.name / info.description are localized via formatMessage (_prepareExtensionInfo)
+    let nameI18n = null;
+    let descriptionI18n = null;
+    if (extensionInfo.name !== undefined && extensionInfo.name !== null) {
+        nameI18n = makeTextI18n([extensionInfo.name], {arguments: {}}, {}, translations, recover);
+    }
+    if (extensionInfo.description !== undefined && extensionInfo.description !== null) {
+        descriptionI18n = makeTextI18n([extensionInfo.description], {arguments: {}}, {}, translations, recover);
+    }
+
     const blocks = [];
     for (const rawBlock of extensionInfo.blocks || []) {
         let blockInfo;
@@ -466,6 +484,8 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
         extensionId: extensionInfo.id,
         menus,
         blocks,
-        errors
+        errors,
+        ...(nameI18n ? {nameI18n} : {}),
+        ...(descriptionI18n ? {descriptionI18n} : {})
     };
 };

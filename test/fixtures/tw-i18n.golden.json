@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "lockSha256": "c6b47f8e685835d3ead2d88a90a459d7556e137cdcd6c50a5d5bbcff36700619",
+  "lockSha256": "2892b1c3e3feceddf2d7876936503c4542015557bf16f5c0bc3ff97db1dd649e",
   "extensionId": "twi18n",
   "sourceUrl": "https://example.com/tw-i18n.js",
   "info": {
@@ -9,6 +9,10 @@
       "id": "twi.name",
       "default": "I18n Extension"
     },
+    "description": {
+      "id": "twi.desc",
+      "default": "An extension that demonstrates localization"
+    },
     "blocks": [
       {
         "opcode": "hello",
@@ -16,6 +20,10 @@
         "text": {
           "id": "twi.hello",
           "default": "hello"
+        },
+        "tooltip": {
+          "id": "twi.hello.tip",
+          "default": "Say hello"
         }
       },
       {
@@ -75,6 +83,16 @@
       }
     }
   },
+  "nameI18n": {
+    "en": "I18n Extension",
+    "zh-cn": "国际化扩展",
+    "zh-tw": "國際化擴充"
+  },
+  "descriptionI18n": {
+    "en": "An extension that demonstrates localization",
+    "zh-cn": "一个展示本地化的扩展",
+    "zh-tw": "一個展示本地化的擴充"
+  },
   "menus": {
     "target": {
       "items": [
@@ -96,14 +114,18 @@
   "translations": {
     "zh-cn": {
       "twi.name": "国际化扩展",
+      "twi.desc": "一个展示本地化的扩展",
       "twi.hello": "你好",
+      "twi.hello.tip": "说你好",
       "twi.whenFlag": "当旗帜被点击",
       "twi.move": "移动 [STEPS] 步",
       "twi.face": "面向"
     },
     "zh-tw": {
       "twi.name": "國際化擴充",
+      "twi.desc": "一個展示本地化的擴充",
       "twi.hello": "哈囉",
+      "twi.hello.tip": "說哈囉",
       "twi.move": "移動 [STEPS] 步"
     }
   },
@@ -126,6 +148,12 @@
         "en": "hello",
         "zh-cn": "你好",
         "zh-tw": "哈囉"
+      },
+      "tooltip": "Say hello",
+      "tooltipI18n": {
+        "en": "Say hello",
+        "zh-cn": "说你好",
+        "zh-tw": "說哈囉"
       }
     },
     {

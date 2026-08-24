@@ -13,14 +13,18 @@
   Scratch.translate.setup({
     "zh-cn": {
       "twi.name": "国际化扩展",
+      "twi.desc": "一个展示本地化的扩展",
       "twi.hello": "你好",
+      "twi.hello.tip": "说你好",
       "twi.whenFlag": "当旗帜被点击",
       "twi.move": "移动 [STEPS] 步",
       "twi.face": "面向"
     },
     "zh-tw": {
       "twi.name": "國際化擴充",
+      "twi.desc": "一個展示本地化的擴充",
       "twi.hello": "哈囉",
+      "twi.hello.tip": "說哈囉",
       "twi.move": "移動 [STEPS] 步"
     }
   });
@@ -30,11 +34,13 @@
       return {
         id: "twi18n",
         name: {id: "twi.name", default: "I18n Extension"},
+        description: {id: "twi.desc", default: "An extension that demonstrates localization"},
         blocks: [
           {
             opcode: "hello",
             blockType: Scratch.BlockType.COMMAND,
-            text: {id: "twi.hello", default: "hello"}
+            text: {id: "twi.hello", default: "hello"},
+            tooltip: {id: "twi.hello.tip", default: "Say hello"}
           },
           {
             opcode: "whenFlag",

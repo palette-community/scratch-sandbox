@@ -118,10 +118,18 @@ test('tw-i18n: translate.setup() dictionary → per-block full-language textI18n
     assert.equal(byOpcode.move.args.length, 1);
     // Menu entries also get textI18n attached
     assert.deepEqual(result.descriptor.menus.target.items[0].textI18n, {en: 'mouse', 'zh-cn': '面向', 'zh-tw': 'mouse'});
+    // Extension-level name / description carry full-language i18n when localized
+    assert.deepEqual(result.descriptor.nameI18n,
+        {en: 'I18n Extension', 'zh-cn': '国际化扩展', 'zh-tw': '國際化擴充'});
+    assert.deepEqual(result.descriptor.descriptionI18n,
+        {en: 'An extension that demonstrates localization', 'zh-cn': '一个展示本地化的扩展', 'zh-tw': '一個展示本地化的擴充'});
+    // Block tooltip carries full-language i18n when localized
+    assert.deepEqual(byOpcode.hello.tooltip, 'Say hello');
+    assert.deepEqual(byOpcode.hello.tooltipI18n, {en: 'Say hello', 'zh-cn': '说你好', 'zh-tw': '說哈囉'});
     // Snapshot translations = the captured dictionary
     assert.deepEqual(result.descriptor.translations, {
-        'zh-cn': {'twi.name': '国际化扩展', 'twi.hello': '你好', 'twi.whenFlag': '当旗帜被点击', 'twi.move': '移动 [STEPS] 步', 'twi.face': '面向'},
-        'zh-tw': {'twi.name': '國際化擴充', 'twi.hello': '哈囉', 'twi.move': '移動 [STEPS] 步'}
+        'zh-cn': {'twi.name': '国际化扩展', 'twi.desc': '一个展示本地化的扩展', 'twi.hello': '你好', 'twi.hello.tip': '说你好', 'twi.whenFlag': '当旗帜被点击', 'twi.move': '移动 [STEPS] 步', 'twi.face': '面向'},
+        'zh-tw': {'twi.name': '國際化擴充', 'twi.desc': '一個展示本地化的擴充', 'twi.hello': '哈囉', 'twi.hello.tip': '說哈囉', 'twi.move': '移動 [STEPS] 步'}
     });
 });
 
@@ -342,7 +350,7 @@ test('toSnapshot / serializeSnapshot: stable key order + trailing newline', asyn
     assert.equal(text.endsWith('\n'), true);
     assert.equal(text, `${JSON.stringify(toSnapshot(result), null, 2)}\n`);
     const keys = Object.keys(toSnapshot(result));
-    assert.deepEqual(keys, ['formatVersion', 'lockSha256', 'extensionId', 'sourceUrl', 'info', 'menus', 'translations', 'blocks']);
+    assert.deepEqual(keys, ['formatVersion', 'lockSha256', 'extensionId', 'sourceUrl', 'info', 'nameI18n', 'descriptionI18n', 'menus', 'translations', 'blocks']);
     const reparsed = JSON.parse(text);
     assert.deepEqual(reparsed, golden('pen-style'));
 });

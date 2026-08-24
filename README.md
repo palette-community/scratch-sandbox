@@ -63,7 +63,7 @@ const result = await parseExtension(sourceString, {
 | `warnings` | Non-fatal notices (fallbacks, stubs, multiple registrations, etc.), string array |
 
 `toSnapshot(result)` / `serializeSnapshot(result)` provide stable JSON output
-(fixed key order `formatVersion, lockSha256, extensionId, sourceUrl, info, menus, translations, blocks`,
+(fixed key order `formatVersion, lockSha256, extensionId, sourceUrl, info, nameI18n, descriptionI18n, menus, translations, blocks`,
 2-space indent + trailing newline).
 
 ### CLI
@@ -84,6 +84,8 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
   "extensionId": "pen",
   "sourceUrl": "https://example.com/pen-style.js",
   "info": { /* raw getInfo() */ },
+  "nameI18n": { "zh-cn": "画笔扩展" },       // only present when a translation dictionary was captured
+  "descriptionI18n": { "zh-cn": "一个画笔扩展" }, // mirrors nameI18n rules
   "menus": {
     "colorParam": {
       "acceptReporters": true,
@@ -97,6 +99,8 @@ scratch-sandbox https://example.com/music.js --cache-dir ./cache
       "blockType": "command",      // hat|command|reporter|boolean|conditional|loop|event|label|button
       "text": "erase all",         // [X] converted to %1..%N; multiline text joined with '\n'
       "textI18n": { "zh-cn": "清除全部" }, // per-locale text; 'en' always present; omitted entirely when no translations
+      "tooltip": "erase the stage", // only present when the block declares a tooltip; localized the same way as text
+      "tooltipI18n": { "zh-cn": "清除舞台" }, // per-locale tooltip; mirrors textI18n rules
       "args": [
         {"name": "COLOR", "type": "color", "defaultValue": null}  // defaultValue always string (aligned with vm String(...))
       ],
@@ -147,11 +151,19 @@ IMAGE args additionally carry `dataURI` (inline image data URI), `alt` (alternat
   get/set property reflecting the active locale.
 - Blocks whose `text` is produced by `Scratch.translate({id, default})` (a resolved string) still get a correct
   `textI18n`: the sandbox records the resolved-text → `{id, default}` mapping and recovers it during normalization.
-- Each block/menu item's `textI18n = {locale: text}`: always includes `'en'` (matching the main `text`),
-  plus captured locales.
-- The main `text` field reflects the **active locale** (the `locale` option): with `locale: 'zh-cn'` the
-  `text` is Chinese, with the default `'en'` it is English. `textI18n` always carries every captured language,
-  so consumers can register per-language commands from `textI18n[lang]` regardless of the active locale.
+- **Every text field the extension can localize gets an `<field>I18n = {locale: text}` map** in the snapshot,
+  following the same rules as block `text`: always includes `'en'` (matching the field's main value) plus every
+  captured locale, and the whole map (and the field itself) is omitted entirely when no translation dictionary
+  was captured. The covered fields are:
+  - `info.name` → top-level `nameI18n`
+  - `info.description` → top-level `descriptionI18n`
+  - each block/label/button `text` → block entry `textI18n`
+  - each block `tooltip` → block entry `tooltip` (+ `tooltipI18n` when localized)
+  - each menu item `text` → menu item `textI18n`
+- The main `text` (and `tooltip`, `name`, `description`) field reflects the **active locale** (the `locale`
+  option): with `locale: 'zh-cn'` the value is Chinese, with the default `'en'` it is English. Each `*I18n` map
+  always carries every captured language, so consumers can register per-language commands from `textI18n[lang]`
+  (or look up `nameI18n[lang]` / `descriptionI18n[lang]` / `tooltipI18n[lang]`) regardless of the active locale.
 - The `%1..%N` placeholder count must match the main text for each locale, otherwise that locale falls back
   to English (validated by `convertLinesToEntry`).
 - Top-level `translations` is the merged dictionary: `captured ⊕ getInfo().translations` (per-locale merge,

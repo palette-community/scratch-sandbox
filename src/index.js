@@ -21,6 +21,8 @@ const SNAPSHOT_KEYS = [
     'extensionId',
     'sourceUrl',
     'info',
+    'nameI18n',
+    'descriptionI18n',
     'menus',
     'translations',
     'blocks'
@@ -281,6 +283,8 @@ export async function parseExtension (source, options = {}) {
         extensionId: normalized.extensionId,
         sourceUrl: url,
         info,
+        ...(normalized.nameI18n ? {nameI18n: normalized.nameI18n} : {}),
+        ...(normalized.descriptionI18n ? {descriptionI18n: normalized.descriptionI18n} : {}),
         menus: normalized.menus,
         translations,
         blocks: normalized.blocks
