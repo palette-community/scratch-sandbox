@@ -15,13 +15,116 @@ import {
     TargetType,
     makeTranslate,
     makeConsole,
-    makeDocument,
     isExtensionLike,
     decodeDataUri,
     protectScratchStub,
     SANDBOX_WEB_APIS
 } from './base.js';
 import Cast from '../vendor/cast.js';
+
+/**
+ * A more faithful fake `document` for the node:vm realm. Some browser-only
+ * extensions (e.g. WitCatInput) bootstrap by building an inline `<script>` whose
+ * BODY is the payload of a `blob:` URL they create via URL.createObjectURL, then
+ * `document.head.appendChild(script)` with `script.src = thatURL`. A real browser
+ * fetches & executes `script.src`; here we execute the captured blob-URL payload
+ * directly inside the SAME vm context (see URL.createObjectURL in SANDBOX_WEB_APIS,
+ * which records blobURL -> source). The payload is the wrapped bootstrap that wires
+ * window/Scratch handles via getElementById, so the extension's own registration
+ * (e.g. `window.tempExt = {Extension}`) fires. `getElementById` resolves elements
+ * appended with an `id`, which is how injected scripts recover their
+ * `scratchInstance` / `windowInstance` handles.
+ */
+const makeScriptExecutingDocument = (runInContext, context) => {
+    const byId = new Map();
+    const makeElement = tag => ({
+        tagName: (tag || 'div').toLowerCase(),
+        id: '',
+        style: {},
+        dataset: {},
+        classList: { add () {}, remove () {}, contains () { return false; } },
+        setAttribute () {},
+        getAttribute () { return null; },
+        addEventListener () {},
+        removeEventListener () {},
+        remove () {},
+        appendChild (c) { return c; },
+        insertBefore (c) { return c; },
+        append () {},
+        cloneNode () { return makeElement(tag); },
+        querySelector () { return null; },
+        querySelectorAll () { return []; },
+        children: [],
+        ownerDocument: null,
+        parentNode: null,
+        getBoundingClientRect () { return { left: 0, top: 0, width: 480, height: 360 }; },
+        getContext () { return undefined; },
+        clientWidth: 480,
+        clientHeight: 360,
+        offsetWidth: 480,
+        offsetHeight: 360,
+        src: '',
+        code: '',
+        type: '',
+        textContent: ''
+    });
+    const executeScript = script => {
+        if (!script) return;
+        // Prefer the blob-URL payload (what the browser would load via script.src);
+        // fall back to script.code. The blob payload is the wrapped bootstrap that
+        // sets up window/Scratch via getElementById, so window.tempExt fires the
+        // extension's registration trap.
+        let code = null;
+        if (typeof script.src === 'string' && context.__sbBlobURLs && context.__sbBlobURLs[script.src]) {
+            code = context.__sbBlobURLs[script.src];
+        } else if (typeof script.code === 'string' && script.code.length > 0) {
+            code = script.code;
+        }
+        if (!code) return;
+        try {
+            runInContext(code, 'sandbox-injected-script.js');
+        } catch (e) {
+            // A bootstrap script error must not sink the whole extension parse.
+            console.error(`[scratch-sandbox] injected script failed: ${e && e.message ? e.message : String(e)}`);
+        }
+    };
+    const appendChild = child => {
+        if (child && child.tagName === 'script') {
+            if (child.id) byId.set(child.id, child);
+            executeScript(child);
+        }
+        return child;
+    };
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const documentElement = makeElement('html');
+    head.appendChild = appendChild;
+    body.appendChild = appendChild;
+    documentElement.appendChild = appendChild;
+    return {
+        createElement: tag => makeElement(tag),
+        createElementNS: (_ns, tag) => makeElement(tag),
+        createTextNode: () => ({ nodeType: 3, textContent: '', nodeValue: '' }),
+        getElementById: id => (byId.has(id) ? byId.get(id) : null),
+        getElementsByTagName: () => [],
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener () {},
+        removeEventListener () {},
+        body,
+        head,
+        documentElement,
+        appendChild,
+        readyState: 'complete',
+        title: '',
+        cookie: '',
+        currentScript: null,
+        location: Object.freeze({
+            href: '', protocol: 'https:', origin: 'null',
+            hostname: '', host: '', pathname: '', search: '', hash: ''
+        })
+    };
+};
 
 export const createNodeRealm = options => {
     const {
@@ -264,16 +367,15 @@ export const createNodeRealm = options => {
     context.self = context;
     context.window = context;
     context.__sandboxExtension = null;
-    if (allowDocument || unsandboxed) {
-        context.document = makeDocument();
-    }
-
     const runInContext = (code, filename) =>
         vm.runInContext(code, context, {
             filename,
             timeout: remaining(),
             displayErrors: true
         });
+    if (allowDocument || unsandboxed) {
+        context.document = makeScriptExecutingDocument(runInContext, context);
+    }
 
     return {
         runSource (source, url) {

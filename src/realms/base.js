@@ -598,6 +598,44 @@ const localStorage = Object.freeze({
 const __sbVmExports = {
     RenderedTarget: class RenderedTarget { constructor (...args) {} }
 };
+// Minimal Blob / File / FileReader / URL shims so browser-only extensions that
+// build their payload via URL.createObjectURL(new Blob(...)) can load. The
+// blob URL is never fetched (the bootstrap script is executed by the realm's
+// fake document); createObjectURL just returns a stable-looking dummy handle.
+class Blob {
+    constructor (parts = [], options = {}) {
+        this.parts = Array.isArray(parts) ? parts : [parts];
+        this.type = (options && options.type) || '';
+        this.size = this.parts.reduce((n, p) => n + (typeof p === 'string' ? p.length : (p && p.byteLength) || 0), 0);
+    }
+    slice () { return new Blob([], { type: this.type }); }
+    stream () { return null; }
+    text () { return Promise.resolve(this.parts.join('')); }
+    arrayBuffer () { return Promise.resolve(new Uint8Array(0)); }
+}
+class File extends Blob {
+    constructor (parts = [], name = '', options = {}) {
+        super(parts, options);
+        this.name = name;
+        this.lastModified = (options && options.lastModified) || 0;
+    }
+}
+class FileReader {
+    readAsArrayBuffer () {}
+    readAsBinaryString () {}
+    readAsDataURL () {}
+    readAsText () {}
+    abort () {}
+}
+const __sbBlobURLs = (globalThis.__sbBlobURLs = globalThis.__sbBlobURLs || {});
+const URL = Object.freeze({
+    createObjectURL (blob) {
+        const url = 'blob:scratch-sandbox/' + Math.random().toString(36).slice(2);
+        __sbBlobURLs[url] = blob && blob.parts ? blob.parts.join('') : String(blob == null ? '' : blob);
+        return url;
+    },
+    revokeObjectURL (u) { delete __sbBlobURLs[u]; }
+});
 const __sbDefine = (key, value) => {
     if (key in globalThis) {
         try {
@@ -621,6 +659,10 @@ __sbDefine('MutationObserver', MutationObserver);
 __sbDefine('Image', Image);
 __sbDefine('Headers', Headers);
 __sbDefine('DOMParser', DOMParser);
+__sbDefine('URL', URL);
+__sbDefine('Blob', Blob);
+__sbDefine('File', File);
+__sbDefine('FileReader', FileReader);
 __sbDefine('__sbRuntimeCore', __sbRuntimeCore);
 __sbDefine('__sbRenderer', __sbRenderer);
 __sbDefine('__sbExtensionManager', __sbExtensionManager);
