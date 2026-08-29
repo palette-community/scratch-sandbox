@@ -309,7 +309,17 @@ export const createIframeRealm = options => {
 
     if (allowDocument || unsandboxed) {
         Object.defineProperty(iframeWindow, '__sbDocument', {
-            value: makeDocument(),
+            value: makeDocument({
+                runScript: code => iframeWindow.__sbEval(code),
+                getBlobSource: url => {
+                    try {
+                        const store = iframeWindow.__sbBlobURLs;
+                        return store && typeof store[url] === 'string' ? store[url] : null;
+                    } catch (e) {
+                        return null;
+                    }
+                }
+            }),
             writable: false, configurable: false
         });
     }

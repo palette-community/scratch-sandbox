@@ -156,48 +156,109 @@ export const makeAnyValue = () => {
     return any;
 };
 
-/** Minimal document stub (host side, for allowDocument/unsandboxed modes) */
-export const makeDocument = () => {
+/**
+ * Minimal document stub (host side, for allowDocument/unsandboxed modes).
+ *
+ * When `options.runScript` is provided (browser iframe backend), appended
+ * `<script>` elements are actually executed inside the realm's global scope.
+ * This mirrors the node:vm backend's `makeScriptExecutingDocument`:
+ *   - a script whose `src` is a known `blob:` URL (see `URL.createObjectURL`
+ *     in SANDBOX_WEB_APIS, which records blobURL -> source) runs that payload;
+ *   - otherwise `script.code` / `script.textContent` is run.
+ * Such injected bootstrap scripts (e.g. WitCatInput) wire `window`/`Scratch`
+ * handles via `getElementById` and call `Scratch.extensions.register`, so the
+ * extension registers instead of silently dropping its blocks.
+ *
+ * `options.getBlobSource(url)` resolves a `blob:` URL to its source string
+ * (read from the realm's own global, which the host cannot see directly).
+ * Elements appended with an `id` are tracked so `getElementById` recovers them.
+ */
+export const makeDocument = (options = {}) => {
     const anyVal = makeAnyValue();
-    const makeElement = () => ({
-        style: {},
-        dataset: {},
-        classList: Object.freeze({add: () => undefined, remove: () => undefined, contains: () => false}),
-        setAttribute: () => undefined,
-        getAttribute: () => null,
-        appendChild: () => undefined,
-        removeChild: () => undefined,
-        insertBefore: () => undefined,
-        append: () => undefined,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-        cloneNode: () => makeElement(),
-        querySelector: () => null,
-        querySelectorAll: () => [],
-        children: [],
-        ownerDocument: null,
-        parentNode: null,
-        getBoundingClientRect: () => ({left: 0, top: 0, width: 480, height: 360}),
-        getContext: () => anyVal,
-        clientWidth: 480,
-        clientHeight: 360,
-        offsetWidth: 480,
-        offsetHeight: 360
-    });
-    const element = makeElement();
+    const runScript = typeof options.runScript === 'function' ? options.runScript : () => undefined;
+    const getBlobSource = typeof options.getBlobSource === 'function' ? options.getBlobSource : () => null;
+    const byId = new Map();
+    const executeScript = script => {
+        if (!script) return;
+        let code = null;
+        if (typeof script.src === 'string' && script.src.length > 0) {
+            const blob = getBlobSource(script.src);
+            if (typeof blob === 'string' && blob.length > 0) code = blob;
+        }
+        if (!code && typeof script.code === 'string' && script.code.length > 0) {
+            code = script.code;
+        }
+        if (!code && typeof script.textContent === 'string' && script.textContent.length > 0) {
+            code = script.textContent;
+        }
+        if (!code) return;
+        try {
+            runScript(code);
+        } catch (e) {
+            console.error(`[scratch-sandbox] injected script failed: ${e && e.message ? e.message : String(e)}`);
+        }
+    };
+    const appendChild = child => {
+        if (child && child.tagName === 'script') {
+            if (child.id) byId.set(child.id, child);
+            executeScript(child);
+        } else if (child && child.id) {
+            byId.set(child.id, child);
+        }
+        return child;
+    };
+    const makeElement = tag => {
+        const el = {
+            tagName: (tag || 'div').toLowerCase(),
+            id: '',
+            style: {},
+            dataset: {},
+            classList: Object.freeze({add: () => undefined, remove: () => undefined, contains: () => false}),
+            setAttribute (k, v) { if (k === 'id') el.id = v; },
+            getAttribute (k) { return k === 'id' ? el.id : null; },
+            appendChild,
+            removeChild: c => c,
+            insertBefore: c => c,
+            append: appendChild,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+            cloneNode: () => makeElement(tag),
+            querySelector: () => null,
+            querySelectorAll: () => [],
+            children: [],
+            ownerDocument: null,
+            parentNode: null,
+            getBoundingClientRect: () => ({left: 0, top: 0, width: 480, height: 360}),
+            getContext: () => anyVal,
+            clientWidth: 480,
+            clientHeight: 360,
+            offsetWidth: 480,
+            offsetHeight: 360,
+            src: '',
+            code: '',
+            type: '',
+            textContent: ''
+        };
+        return el;
+    };
+    const head = makeElement('head');
+    const body = makeElement('body');
+    const documentElement = makeElement('html');
     return Object.freeze({
-        createElement: () => makeElement(),
-        createElementNS: () => makeElement(),
+        createElement: tag => makeElement(tag),
+        createElementNS: (_ns, tag) => makeElement(tag),
         createTextNode: () => ({nodeType: 3, textContent: '', nodeValue: ''}),
-        getElementById: () => element,
-        body: element,
-        head: element,
-        documentElement: element,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
+        getElementById: id => (byId.has(id) ? byId.get(id) : null),
+        getElementsByTagName: () => [],
         querySelector: () => null,
         querySelectorAll: () => [],
-        readyState: 'loading',
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        body,
+        head,
+        documentElement,
+        appendChild,
+        readyState: 'complete',
         title: '',
         cookie: '',
         currentScript: null,
