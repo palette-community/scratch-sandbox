@@ -13,6 +13,10 @@ import {createRealm} from './realms/auto.js';
 import {normalizeExtensionInfo} from './normalize.js';
 
 const DEFAULT_TIMEOUT_MS = 5000;
+// Milliseconds held back from the registration wait for the getInfo phase
+// (see parseExtension). Bounded slice, not a bonus: the total budget is
+// waitBudget + reserve, never more.
+const GETINFO_RESERVE_MS = 100;
 const FORMAT_VERSION = 1;
 
 const SNAPSHOT_KEYS = [
@@ -39,11 +43,15 @@ const isNode = typeof process !== 'undefined' &&
 
 /**
  * Sandbox async-error safety net (Node environment only).
+ *
+ * Multiple parseExtension() calls may run concurrently, so each call owns its
+ * registration ({filenames, onEvent}); the shared process listeners dispatch
+ * to every active registration whose filenames match the error stack. This
+ * keeps concurrent parses from stealing each other's async errors.
  */
+const guardRegistry = new Set();
 const guardState = {
-    depth: 0,
-    filenames: new Set(),
-    onEvent: null
+    depth: 0
 };
 
 const stackMentionsSandbox = (error, filenames) => {
@@ -56,12 +64,23 @@ const stackMentionsSandbox = (error, filenames) => {
     return false;
 };
 
+const dispatchGuardEvent = reason => {
+    // Dispatch to EVERY matching registration: concurrent parses of the same
+    // URL can both be awaiting the same async error, and returning after the
+    // first match silently dropped it for the others.
+    let dispatched = false;
+    for (const registration of guardRegistry) {
+        if (stackMentionsSandbox(reason, registration.filenames)) {
+            registration.onEvent(reason);
+            dispatched = true;
+        }
+    }
+    return dispatched;
+};
+
 const guardStateEvents = {
     unhandledRejection (reason) {
-        if (stackMentionsSandbox(reason, guardState.filenames)) {
-            if (guardState.onEvent) {
-                guardState.onEvent(reason);
-            }
+        if (dispatchGuardEvent(reason)) {
             return;
         }
         setImmediate(() => {
@@ -69,10 +88,7 @@ const guardStateEvents = {
         });
     },
     uncaughtException (error) {
-        if (stackMentionsSandbox(error, guardState.filenames)) {
-            if (guardState.onEvent) {
-                guardState.onEvent(error);
-            }
+        if (dispatchGuardEvent(error)) {
             return;
         }
         setImmediate(() => {
@@ -82,25 +98,28 @@ const guardStateEvents = {
 };
 
 const attachAsyncGuard = (filenames, onEvent) => {
-    if (!isNode) return;
-    guardState.filenames = filenames;
-    guardState.onEvent = onEvent;
+    if (!isNode) return null;
+    const registration = {filenames, onEvent};
+    guardRegistry.add(registration);
     guardState.depth += 1;
     if (guardState.depth === 1) {
         process.on('unhandledRejection', guardStateEvents.unhandledRejection);
         process.on('uncaughtException', guardStateEvents.uncaughtException);
     }
+    return registration;
 };
 
-const detachAsyncGuard = () => {
+const detachAsyncGuard = registration => {
     if (!isNode) return;
+    if (registration) {
+        guardRegistry.delete(registration);
+    }
     guardState.depth -= 1;
     if (guardState.depth <= 0) {
         guardState.depth = 0;
         process.removeListener('unhandledRejection', guardStateEvents.unhandledRejection);
         process.removeListener('uncaughtException', guardStateEvents.uncaughtException);
-        guardState.filenames = new Set();
-        guardState.onEvent = null;
+        guardRegistry.clear();
     }
 };
 
@@ -133,7 +152,13 @@ const withDeadline = (promise, ms) => new Promise(resolve => {
  * @returns {Promise<object>} ParseResult (includes translations: the {locale:{id:text}} dictionary captured by Scratch.translate.setup())
  */
 export async function parseExtension (source, options = {}) {
-    const timeoutMs = typeof options.timeoutMs === 'number' ? Math.max(1, options.timeoutMs) : DEFAULT_TIMEOUT_MS;
+    // Number.isFinite, not typeof === 'number': NaN passes the typeof check
+    // and used to poison every deadline comparison (vm timeouts never fired,
+    // so a synchronous infinite loop hung forever).
+    const timeoutMs =
+        typeof options.timeoutMs === 'number' && Number.isFinite(options.timeoutMs)
+            ? Math.max(1, options.timeoutMs)
+            : DEFAULT_TIMEOUT_MS;
     const url = options.url ?? null;
     const cacheDir = options.cacheDir ?? null;
     const fetchImpl = options.fetch ?? null;
@@ -156,14 +181,14 @@ export async function parseExtension (source, options = {}) {
 
     const sandbox = await createRealm({cacheDir, fetchImpl, allowDocument, unsandboxed, onWarn, deadline, locale});
 
-    attachAsyncGuard(
+    const guardRegistration = attachAsyncGuard(
         [url || 'scratch-sandbox-extension.js', 'scratch-sandbox-getInfo.js'],
         e => onWarn(`Sandbox async error (ignored): ${e && e.message ? String(e.message) : String(e)}`)
     );
 
     const fail = () => {
         sandbox.dispose();
-        detachAsyncGuard();
+        detachAsyncGuard(guardRegistration);
         return {
             ok: false,
             extensionId: null,
@@ -183,7 +208,14 @@ export async function parseExtension (source, options = {}) {
         if (errors.length > 0) return fail();
     }
 
-    const registration = await withDeadline(sandbox.waitForRegistration(), remaining());
+    // Reserve a slice of the budget for the getInfo phase. The registration
+    // wait would otherwise consume everything up to the deadline — and every
+    // asynchronously-registered extension (including the CJS fallback, which
+    // only kicks in once the wait times out) would then fail with a getInfo
+    // timeout. With the reserve the TOTAL stays bounded at timeoutMs while
+    // getInfo always gets a usable slice.
+    const waitBudget = Math.max(1, remaining() - GETINFO_RESERVE_MS);
+    const registration = await withDeadline(sandbox.waitForRegistration(), waitBudget);
     if (registration.timedOut) {
         const legacy = sandbox.legacyPropertyNames();
         if (legacy.length > 0) {
@@ -266,8 +298,11 @@ export async function parseExtension (source, options = {}) {
     const translations = {};
     for (const locale of new Set([...Object.keys(captured), ...Object.keys(infoTranslations)])) {
         translations[locale] = {
-            ...(captured[locale] && typeof captured[locale] === 'object' ? captured[locale] : {}),
-            ...(infoTranslations[locale] && typeof infoTranslations[locale] === 'object' ? infoTranslations[locale] : {})
+            // getInfo().translations is the base; sandbox-captured catalogs
+            // take priority (README: "captured ⊕ getInfo().translations,
+            // sandbox capture takes priority").
+            ...(infoTranslations[locale] && typeof infoTranslations[locale] === 'object' ? infoTranslations[locale] : {}),
+            ...(captured[locale] && typeof captured[locale] === 'object' ? captured[locale] : {})
         };
     }
 
@@ -291,7 +326,7 @@ export async function parseExtension (source, options = {}) {
     };
 
     sandbox.dispose();
-    detachAsyncGuard();
+    detachAsyncGuard(guardRegistration);
     return {
         ok: true,
         extensionId: normalized.extensionId,
@@ -306,6 +341,11 @@ export async function parseExtension (source, options = {}) {
 }
 
 export const toSnapshot = result => {
+    if (!result || result.ok !== true || !result.descriptor) {
+        // Callers (CLI, CI) may hand a failed ParseResult straight in; that
+        // used to be a bare "Cannot read properties of null".
+        throw new TypeError('toSnapshot: result is not a successful ParseResult (ok !== true)');
+    }
     const snapshot = {};
     for (const key of SNAPSHOT_KEYS) {
         snapshot[key] = result.descriptor[key];

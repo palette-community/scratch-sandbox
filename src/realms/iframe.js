@@ -44,7 +44,7 @@ import Cast from '../vendor/cast.js';
  * iframe). These functions/constants are imported from base.js, serialized to a string on the host
  * side, and reconstructed inside the iframe.
  */
-const buildScratchApiScript = (options) => `
+export const buildScratchApiScript = (options) => `
 ${SANDBOX_WEB_APIS}
 
 // ---- Scratch API ----
@@ -115,7 +115,12 @@ const vmStub = {
 const EXTENSIONS_STUBS = ['importKey', 'exportKey', 'registerKey', 'translate'];
 const extensionsTarget = {};
 for (const name of EXTENSIONS_STUBS) {
-    extensionsTarget[name] = function () {};
+    // The warning text is identical to the node backend's (realms/node.js):
+    // the same source must produce the same warnings in both backends.
+    extensionsTarget[name] = function legacyStub () {
+        globalThis.__sbOnWarn('Unrecognized extension API stubbed: Scratch.extensions.' + name + ' (call ignored, returns undefined)');
+        return undefined;
+    };
 }
 extensionsTarget.unsandboxed = ${JSON.stringify(!!options.unsandboxed)};
 const __sbOnRegister = (descriptor) => {
@@ -186,7 +191,13 @@ __sbBindSelf('global', globalThis);
 __sbBindSelf('self', globalThis);
 __sbBindSelf('window', globalThis);
 globalThis.__sandboxExtension = null;
-${options.allowDocument || options.unsandboxed ? 'globalThis.document = globalThis.__sbDocument;' : ''}
+// "document" must go through __sbBindSelf: this whole script is evaluated in
+// strict mode (SANDBOX_WEB_APIS starts with "use strict"), and window.document
+// is a getter-only property — a plain assignment throws TypeError, which used
+// to abort createIframeRealm() for every allowDocument/unsandboxed run.
+// NOTE: no backticks in this comment — it lives inside a template literal,
+// and a backtick here terminates the whole script string.
+${options.allowDocument || options.unsandboxed ? "__sbBindSelf('document', globalThis.__sbDocument);" : ''}
 `;
 
 export const createIframeRealm = options => {
@@ -212,11 +223,18 @@ export const createIframeRealm = options => {
 
     const warn = message => onWarn(String(message));
 
-    // Create the iframe
+    // Create the iframe. Guard for early execution: when this module runs
+    // before <body> exists (script in <head>, or a bundler hoisting imports),
+    // appendChild used to throw "Failed to execute 'appendChild' on 'Node'".
+    // Fall back to documentElement so the realm still initializes.
     const iframe = document.createElement('iframe');
     iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     iframe.style.display = 'none';
-    document.body.appendChild(iframe);
+    const mountPoint = document.body || document.documentElement;
+    if (!mountPoint) {
+        throw new Error('scratch-sandbox: no document to mount the sandbox iframe into');
+    }
+    mountPoint.appendChild(iframe);
 
     const iframeWindow = iframe.contentWindow;
 
@@ -370,6 +388,13 @@ export const createIframeRealm = options => {
             return candidate;
         },
         registerFallback (descriptor) {
+            // Same validation as the node backend (which routes through
+            // onRegister): a malformed CJS export must be rejected, not
+            // pushed, or firstRegistered() hands garbage to getInfo.
+            if (!isExtensionLike(descriptor)) {
+                warn('Scratch.extensions.register received an object missing getInfo()/id; it will be ignored');
+                return;
+            }
             iframeWindow.__sandboxExtension = descriptor;
             state.registered.push(descriptor);
             state.registrationDone = true;

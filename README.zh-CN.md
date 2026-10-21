@@ -258,7 +258,7 @@ src/
   `btoa`/`atob`/`navigator`/`location`/`window`/`renderer`/`SpeechRecognition` 等 shim 全部在
   **realm 脚本内部定义**（vm.runInContext 里用 realm 本地内建拼装），使沙箱内 `constructor`
   链只能触达 realm 本地内建，无法触达宿主 `process` 等全局。部分纯函数 shim 会复用宿主内建
-  （`Uint8Array` 等，作为 realm 内建重新导出），见 `src/sandbox.js` 头注释。
+  （`Uint8Array` 等，作为 realm 内建重新导出），见 `src/realms/base.js` 头注释。
 - **已知边界（非加固）**：以下宿主对象会原样暴露给沙箱 —— `console`、计时器
   （`setTimeout` 等，包装为 catch-warning）、`navigator.userAgent`（经 `coverSystemInfo`）、
   `Scratch.canRecordAudio` 等能力探测函数、以及 `allowDocument: true` 或 `unsandboxed: true` 时的
@@ -330,7 +330,7 @@ node tools/parse-all-uns.mjs
 ## 开发
 
 ```sh
-npm test            # node --test test/*.test.js（43 项测试）
+npm test            # node --test test/*.test.js（58 项测试）
 node src/cli.js test/fixtures/pen-style.js -o /tmp/pen.json
 ```
 
@@ -341,7 +341,8 @@ node src/cli.js test/fixtures/pen-style.js -o /tmp/pen.json
 
 | 测试文件 | 项数 | 覆盖 |
 | --- | --- | --- |
-| `test/parse.test.js` | 41 | golden 深比较（6 fixture）、逃逸/超时/CJS/legacy/null/requireScript/幂等/unsandboxed 守卫 |
+| `test/parse.test.js` | 49 | golden 深比较（6 fixture）、逃逸/超时/CJS/legacy/null/requireScript/幂等/unsandboxed 守卫、i18n 占位符数量不匹配回退 |
+| `test/realms.test.js` | 7 | 浏览器后端 realm 脚本在 node:vm 下运行（严格模式 `document` 注入、stub 告警、console 表面、符号链接逃逸） |
 | `test/obfuscation.test.js` | 2 | 混淆对比（gamejolt 默认 + cursor unsandboxed） |
 
 ### 工具

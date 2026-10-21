@@ -55,9 +55,26 @@ export const BlockShape = Object.freeze({
 export const makeTranslate = (record, initialLocale = 'en') => {
     let storedTranslations = {};
     let currentLocale = initialLocale;
-        // Under the active locale, maps resolved text → original {id, default} (used to recover text pre-resolved to a string by Scratch.translate())
+    // Under the active locale, maps resolved text → candidate {id, default}
+    // entries (insertion order). Two distinct {id, default} pairs can resolve
+    // to the SAME text (identical defaults, or identical translations for
+    // different ids); keeping every candidate makes the reverse lookup
+    // deterministic instead of letting the last caller silently win.
     const resolvedIndex = new Map();
     const getLocale = () => currentLocale;
+    const recordResolved = (text, entry) => {
+        if (!resolvedIndex.has(currentLocale)) {
+            resolvedIndex.set(currentLocale, new Map());
+        }
+        const byText = resolvedIndex.get(currentLocale);
+        if (!byText.has(text)) {
+            byText.set(text, []);
+        }
+        const candidates = byText.get(text);
+        if (!candidates.some(c => c.id === entry.id && c.default === entry.default)) {
+            candidates.push(entry);
+        }
+    };
     const translate = (message, args) => {
         let defaultText;
         let id = null;
@@ -86,15 +103,9 @@ export const makeTranslate = (record, initialLocale = 'en') => {
         }
         // Record active locale → (resolved text → original message), for the snapshot side to recover textI18n
         if (message && typeof message === 'object' && message.id && message.default !== undefined) {
-            if (!resolvedIndex.has(currentLocale)) {
-                resolvedIndex.set(currentLocale, new Map());
-            }
-            resolvedIndex.get(currentLocale).set(text, {id: String(message.id), default: String(message.default)});
+            recordResolved(text, {id: String(message.id), default: String(message.default)});
         } else if (typeof message === 'string') {
-            if (!resolvedIndex.has(currentLocale)) {
-                resolvedIndex.set(currentLocale, new Map());
-            }
-            resolvedIndex.get(currentLocale).set(text, {id: `_${defaultText}`, default: defaultText});
+            recordResolved(text, {id: `_${defaultText}`, default: defaultText});
         }
         return text;
     };
@@ -122,21 +133,59 @@ export const makeTranslate = (record, initialLocale = 'en') => {
         set: locale => { currentLocale = String(locale); }
     });
     translate.getResolvedMessages = () => {
-        const map = resolvedIndex.get(currentLocale);
-        return map ? Object.fromEntries(map) : {};
+        const byText = resolvedIndex.get(currentLocale);
+        if (!byText) return {};
+        // Flat text → {id, default} shape for the snapshot side. When several
+        // messages resolved to the same text, the first recorded candidate
+        // wins (deterministic; matches the "first registration wins" rule
+        // used elsewhere in this codebase).
+        const flat = {};
+        for (const [text, candidates] of byText) {
+            flat[text] = candidates[0];
+        }
+        return flat;
+    };
+    /** Full candidate lists (resolved text → [{id, default}, ...]) for callers that need disambiguation. */
+    translate.getResolvedCandidates = () => {
+        const byText = resolvedIndex.get(currentLocale);
+        if (!byText) return {};
+        return Object.fromEntries(byText);
     };
     return Object.freeze(translate);
 };
 
 export const PREFIX = '[scratch-sandbox]';
 
+// The sandbox console mirrors the vm/iframe console. Only the six methods
+// used for day-to-day logging pass through; the rest exist as safe no-ops so
+// an extension calling console.time/timeEnd/group/table/assert/dir/count/clear
+// gets defined behavior instead of "console.time is not a function" during
+// its initialization (a confusing crash the README warns about).
 export const makeConsole = (consoleRef) => Object.freeze({
     log: (...args) => consoleRef.log(PREFIX, ...args),
     info: (...args) => consoleRef.info(PREFIX, ...args),
     warn: (...args) => consoleRef.warn(PREFIX, ...args),
     error: (...args) => consoleRef.error(PREFIX, ...args),
     debug: (...args) => consoleRef.debug(PREFIX, ...args),
-    trace: (...args) => consoleRef.trace(PREFIX, ...args)
+    trace: (...args) => consoleRef.trace(PREFIX, ...args),
+    // Pass-through where the output is harmless; assert must not throw
+    // (a failed assertion inside the sandbox would kill the extension).
+    time: (...args) => consoleRef.time?.(PREFIX, ...args),
+    timeEnd: (...args) => consoleRef.timeEnd?.(PREFIX, ...args),
+    timeLog: (...args) => consoleRef.timeLog?.(PREFIX, ...args),
+    group: (...args) => consoleRef.group?.(PREFIX, ...args),
+    groupCollapsed: (...args) => consoleRef.groupCollapsed?.(PREFIX, ...args),
+    groupEnd: () => consoleRef.groupEnd?.(),
+    table: (...args) => consoleRef.table?.(...args),
+    dir: (...args) => consoleRef.dir?.(...args),
+    count: (...args) => consoleRef.count?.(PREFIX, ...args),
+    countReset: (...args) => consoleRef.countReset?.(PREFIX, ...args),
+    clear: () => consoleRef.clear?.(),
+    assert: (expr, ...args) => {
+        if (!expr) {
+            consoleRef.warn(PREFIX, 'Assertion failed', ...args);
+        }
+    }
 });
 
 /** Universal fallback value (shared by host/realm) */
@@ -599,18 +648,27 @@ const __sbVmExports = {
     RenderedTarget: class RenderedTarget { constructor (...args) {} }
 };
 const __sbDefine = (key, value) => {
-    if (key in globalThis) {
+    // defineProperty FIRST. A plain assignment is not a safe fallback here:
+    // assigning to "location" invokes its setter, which NAVIGATES the frame
+    // (reloading the sandbox mid-evaluation). When the property already
+    // exists and is non-configurable — an iframe's "location" is — defineProperty
+    // throws and we leave the real global in place: no stubbing, but also no
+    // side effects.
+    // NOTE: no backticks in this comment — it lives inside a template literal.
+    try {
+        Object.defineProperty(globalThis, key, {
+            value: value,
+            configurable: true,
+            writable: true,
+            enumerable: true
+        });
+        return;
+    } catch (e) {}
+    if (!(key in globalThis)) {
         try {
             globalThis[key] = value;
-            return;
         } catch (e) {}
     }
-    Object.defineProperty(globalThis, key, {
-        value: value,
-        configurable: true,
-        writable: true,
-        enumerable: true
-    });
 };
 __sbDefine('navigator', navigator);
 __sbDefine('location', location);

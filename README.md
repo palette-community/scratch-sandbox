@@ -289,7 +289,7 @@ Both backends expose the same interface (`runSource`, `waitForRegistration`, `ca
   `TextDecoder`/`btoa`/`atob`/`navigator`/`location`/`window`/`renderer`/`SpeechRecognition` are all defined
   **inside the realm script** (assembled with realm-local built-ins via vm.runInContext), so the sandbox's
   `constructor` chain can only reach realm-local built-ins, not host globals like `process`. Some pure-function
-  shims reuse host built-ins (`Uint8Array`, etc., re-exported as realm built-ins); see `src/sandbox.js` header comment.
+  shims reuse host built-ins (`Uint8Array`, etc., re-exported as realm built-ins); see `src/realms/base.js` header comment.
 - **Known boundaries (not hardened)**: The following host objects are exposed as-is to the sandbox — `console`,
   timers (`setTimeout`, etc., wrapped with catch-warning), `navigator.userAgent` (via `coverSystemInfo`),
   `Scratch.canRecordAudio` and other capability-probing functions, and the `document` stub when
@@ -363,7 +363,7 @@ This package is MIT License (see `LICENSE`). The following files are from TurboW
 ## Development
 
 ```sh
-npm test            # node --test test/*.test.js (43 tests)
+npm test            # node --test test/*.test.js (58 tests)
 node src/cli.js test/fixtures/pen-style.js -o /tmp/pen.json
 ```
 
@@ -374,7 +374,8 @@ against vm `_convertBlockForScratchBlocks` rules. See each fixture's header comm
 
 | Test File | Count | Coverage |
 | --- | --- | --- |
-| `test/parse.test.js` | 41 | Golden deep-compare (6 fixtures), escape/timeout/CJS/legacy/null/requireScript/idempotency/unsandboxed guard |
+| `test/parse.test.js` | 49 | Golden deep-compare (6 fixtures), escape/timeout/CJS/legacy/null/requireScript/idempotency/unsandboxed guard, i18n placeholder-count mismatch fallback |
+| `test/realms.test.js` | 7 | Browser-backend realm script under node:vm (strict-mode `document` injection, stub warnings, console surface, symlink escape) |
 | `test/obfuscation.test.js` | 2 | Obfuscation comparison (gamejolt default + cursor unsandboxed) |
 
 ### Tools
