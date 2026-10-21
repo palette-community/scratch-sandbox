@@ -1,3 +1,5 @@
+**[English](README.md)** | 中文
+
 # scratch-sandbox
 
 在沙箱中执行 Scratch/TurboWarp 扩展 JS 源码，提取积木元数据（blockInfo 快照）。
