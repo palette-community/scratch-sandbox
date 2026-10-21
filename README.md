@@ -1,3 +1,5 @@
+English | **[中文](README.zh-CN.md)**
+
 # scratch-sandbox
 
 Execute Scratch/TurboWarp extension JS source code in a sandbox, extracting block metadata
