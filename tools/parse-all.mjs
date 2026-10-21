@@ -5,9 +5,11 @@
 import {readFileSync, existsSync} from 'node:fs';
 import {join, dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {parseExtension} from '/home/neuronpulse/palette-community/scratch-sandbox/src/index.js';
+import {parseExtension} from '../src/index.js';
 
-const ROOT = '/home/neuronpulse/palette-community/scratch-sandbox';
+// Resolve from this file, not an absolute path: the tool must work on any
+// machine / CI checkout.
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const EXT_ROOT = join(ROOT, 'extensions/extensions');
 
 // Simple JSONC stripping: remove // and /* */ comments (track quote state to avoid stripping '//' inside strings)

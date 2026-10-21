@@ -2,3 +2,7 @@ node_modules/
 scratch-vm/
 extensions/
 *.tgz
+
+# Local scratchblocks rendering dumps (never commit these)
+matrix-inline-output-do-not-commit.xml
+*.xml

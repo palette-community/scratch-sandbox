@@ -94,6 +94,28 @@ test('tw-colors: matches golden baseline (default value stringification, label, 
         ['label', 'command', 'command', 'reporter', 'command', 'reporter', 'hat', 'event', 'loop']);
 });
 
+test('i18n: a locale whose placeholder count mismatches the primary text falls back to English', async () => {
+    // README §i18n contract: the %1..%N count must match the main text for
+    // every locale, otherwise that locale falls back to English. Otherwise the
+    // localized text's holes stop lining up with the block's arguments and
+    // downstream .sb rendering misaligns (or fails) on the arg list.
+    const result = await parseExtension(fixture('tw-i18n-mismatch.js'), {url: goldenUrl('tw-i18n-mismatch')});
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    const byOpcode = Object.fromEntries(result.descriptor.blocks.map(b => [b.opcode, b]));
+
+    // Well-formed locale: alignment still works, translations are kept.
+    assert.equal(byOpcode.move.textI18n.en, 'move %1 steps');
+    assert.equal(byOpcode.move.textI18n['zh-tw'], '移動 %1 步');
+    assert.equal(byOpcode.assign.textI18n['zh-tw'], '設定 %1 為 %2');
+    assert.equal(byOpcode.plain.textI18n['zh-cn'], '纯文本'); // 0 vs 0 → kept
+
+    // Too FEW placeholders → fall back to English.
+    assert.equal(byOpcode.move.textI18n['zh-cn'], byOpcode.move.textI18n.en);
+    assert.equal(byOpcode.move.textI18n['zh-cn'], 'move %1 steps');
+    assert.equal(byOpcode.assign.textI18n['zh-cn'], byOpcode.assign.textI18n.en);
+    assert.equal(byOpcode.assign.textI18n['zh-cn'], 'set %1 to %2');
+});
+
 test('tw-imperative: deferred registration (setTimeout) + async getInfo + Scratch.translate', async () => {
     const result = await parseExtension(fixture('tw-imperative.js'), {url: goldenUrl('tw-imperative')});
     assert.equal(result.ok, true, JSON.stringify(result.errors));
@@ -131,6 +153,28 @@ test('tw-i18n: translate.setup() dictionary → per-block full-language textI18n
         'zh-cn': {'twi.name': '国际化扩展', 'twi.desc': '一个展示本地化的扩展', 'twi.hello': '你好', 'twi.hello.tip': '说你好', 'twi.whenFlag': '当旗帜被点击', 'twi.move': '移动 [STEPS] 步', 'twi.face': '面向'},
         'zh-tw': {'twi.name': '國際化擴充', 'twi.desc': '一個展示本地化的擴充', 'twi.hello': '哈囉', 'twi.hello.tip': '說哈囉', 'twi.move': '移動 [STEPS] 步'}
     });
+});
+
+test('tw-i18n-collision: distinct ids resolving to the same text recover deterministically', async () => {
+    const result = await parseExtension(fixture('tw-i18n-collision.js'), {url: goldenUrl('tw-i18n-collision')});
+    assert.equal(result.ok, true, JSON.stringify(result.errors));
+    const byOpcode = Object.fromEntries(result.descriptor.blocks.map(b => [b.opcode, b]));
+
+    // Both ids resolve to "同一个" in zh-cn: neither may be lost or
+    // silently overwritten — each block keeps its own full-language map.
+    assert.deepEqual(byOpcode.first.textI18n,
+        {en: 'first default', 'zh-cn': '同一个', 'zh-tw': '同一個'});
+    assert.deepEqual(byOpcode.second.textI18n,
+        {en: 'second default', 'zh-cn': '同一个', 'zh-tw': '同一個'});
+    // A non-colliding id is unaffected.
+    assert.equal(byOpcode.third.textI18n['zh-cn'], '另一个');
+    assert.equal(byOpcode.third.textI18n['en'], 'third default');
+
+    // The pre-resolved string ("legacy") is recovered back to its {id, default}.
+    // The recovered id must be the FIRST candidate recorded for that text
+    // (deterministic), which for "同一个" is twi.a.
+    assert.deepEqual(byOpcode.legacy.textI18n,
+        {en: 'first default', 'zh-cn': '同一个', 'zh-tw': '同一個'});
 });
 
 test('tw-assorted-apis: docsURI / menuIconURI / blockIconURI / IMAGE(dataURI,flipRTL) / filter / isTerminal / disableMonitor / hideFromPalette', async () => {

@@ -305,9 +305,24 @@ const makeTextI18n = (textLines, blockInfo, menus, translations, recover) => {
     }
     const locales = new Set(['en', ...Object.keys(translations)]);
     const i18n = {};
+    let primaryPlaceholderCount = null;
     for (const locale of locales) {
         const resolved = resolveLines(textLines, translations, locale, recover);
-        i18n[locale] = convertLinesToEntry(resolved, blockInfo, menus, translations, recover).text;
+        const entry = convertLinesToEntry(resolved, blockInfo, menus, translations, recover);
+        // README contract: every locale's %1..%N count must match the primary
+        // (English) text, otherwise that locale falls back to English. A
+        // translation that drops or adds a placeholder ships text whose holes
+        // no longer line up with the arguments — downstream .sb rendering
+        // misaligns or fails outright.
+        const placeholderCount = (entry.text.match(/%\d+/g) || []).length;
+        if (locale === 'en') {
+            primaryPlaceholderCount = placeholderCount;
+            i18n[locale] = entry.text;
+        } else if (placeholderCount === primaryPlaceholderCount) {
+            i18n[locale] = entry.text;
+        } else {
+            i18n[locale] = i18n.en;
+        }
     }
     return i18n;
 };
@@ -462,17 +477,47 @@ export const normalizeExtensionInfo = (extensionInfo, options = {}) => {
     }
 
     // vm: info.name / info.description are localized via formatMessage (_prepareExtensionInfo)
+    // A non-string (number, boolean, {id} without default, array...) makes
+    // makeTextI18n throw; the blocks loop below is individually guarded, so
+    // these must be too — otherwise the error escapes normalizeExtensionInfo
+    // and breaks the "errors converge into ok:false + errors[]" contract.
     let nameI18n = null;
     let descriptionI18n = null;
     if (extensionInfo.name !== undefined && extensionInfo.name !== null) {
-        nameI18n = makeTextI18n([extensionInfo.name], {arguments: {}}, {}, translations, recover);
+        try {
+            nameI18n = makeTextI18n([extensionInfo.name], {arguments: {}}, {}, translations, recover);
+        } catch (e) {
+            errors.push({phase: 'normalize', message: `Error processing name: ${e.message}`});
+        }
     }
     if (extensionInfo.description !== undefined && extensionInfo.description !== null) {
-        descriptionI18n = makeTextI18n([extensionInfo.description], {arguments: {}}, {}, translations, recover);
+        try {
+            descriptionI18n = makeTextI18n([extensionInfo.description], {arguments: {}}, {}, translations, recover);
+        } catch (e) {
+            errors.push({phase: 'normalize', message: `Error processing description: ${e.message}`});
+        }
+    }
+
+    // A non-array `blocks` ({} / 5 / "x") would throw "is not iterable" out of
+    // the public API; report it like any other normalize error instead.
+    const rawBlocks = extensionInfo.blocks;
+    if (rawBlocks !== undefined && rawBlocks !== null && !Array.isArray(rawBlocks)) {
+        errors.push({
+            phase: 'normalize',
+            message: `blocks must be an array, got ${typeof rawBlocks}`
+        });
+        return {
+            extensionId: extensionInfo.id,
+            menus,
+            blocks: [],
+            errors,
+            ...(nameI18n ? {nameI18n} : {}),
+            ...(descriptionI18n ? {descriptionI18n} : {}),
+        };
     }
 
     const blocks = [];
-    for (const rawBlock of extensionInfo.blocks || []) {
+    for (const rawBlock of rawBlocks || []) {
         let blockInfo;
         try {
             if (rawBlock === '---') {

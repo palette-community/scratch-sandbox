@@ -5,7 +5,7 @@
  */
 
 import vm from 'node:vm';
-import {existsSync, readFileSync} from 'node:fs';
+import {existsSync, readFileSync, realpathSync} from 'node:fs';
 import path from 'node:path';
 
 import {
@@ -126,7 +126,15 @@ export const createNodeRealm = options => {
         if (!cacheDir) {
             throw new Error(`Network disabled (relative path ${url} requires cacheDir)`);
         }
-        const base = path.resolve(cacheDir);
+        // Resolve symlinks before the containment check: a lexical
+        // prefix check alone lets a symlink INSIDE cacheDir point at an
+        // arbitrary host path, which readFileSync would then follow.
+        let base;
+        try {
+            base = realpathSync(path.resolve(cacheDir));
+        } catch (e) {
+            throw new Error(`requireScript: cacheDir does not exist: ${cacheDir}`);
+        }
         let filePath = path.resolve(base, url);
         if (!(filePath === base || filePath.startsWith(`${base}${path.sep}`))) {
             throw new Error(`requireScript: path escapes sandbox (not allowed to access outside cacheDir: ${url})`);
@@ -135,6 +143,18 @@ export const createNodeRealm = options => {
             const alt = `${filePath}.js`;
             if (existsSync(alt)) {
                 filePath = alt;
+            }
+        }
+        // A resolved file may still be a symlink pointing outside base.
+        if (existsSync(filePath)) {
+            let real;
+            try {
+                real = realpathSync(filePath);
+            } catch (e) {
+                throw new Error(`requireScript: cannot resolve ${filePath}: ${e.message}`);
+            }
+            if (!(real === base || real.startsWith(`${base}${path.sep}`))) {
+                throw new Error(`requireScript: path escapes sandbox (symlink target outside cacheDir: ${url})`);
             }
         }
         if (!existsSync(filePath)) {
@@ -289,7 +309,12 @@ export const createNodeRealm = options => {
         },
         callGetInfo (descriptor) {
             context.__sandboxExtension = descriptor;
-            const infoTimeout = Math.max(remaining(), 100);
+            // Honor the deadline as-is: Math.max(remaining(), 100) used to
+            // hand getInfo a fresh 100ms even after the total budget was
+            // exhausted, letting a slow extension overrun timeoutMs.
+            // The floor is 1ms because vm rejects timeout: 0 with a
+            // RangeError (an expired budget must fail fast, not crash).
+            const infoTimeout = Math.max(1, remaining());
             return vm.runInContext(
                 '(function () {\n' +
                 '  const ext = __sandboxExtension;\n' +
